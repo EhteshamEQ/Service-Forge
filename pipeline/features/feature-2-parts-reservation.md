@@ -47,7 +47,8 @@
 
 ## Success metrics
 
-- 100% of valid in-stock reservation scenarios create a job-linked reservation and reduce availability by exactly the requested quantity.
-- 100% of insufficient-stock and invalid-input scenarios leave inventory and reservation state unchanged.
-- 100% of release scenarios restore availability exactly once, including repeated-release attempts.
-- No tested workflow produces negative available inventory.
+These are operational indicators for evaluating the feature, not additional acceptance criteria or release thresholds:
+
+- Track the median time dispatchers take to confirm which parts are reserved for a job.
+- Track reported inventory discrepancies between displayed availability and on-hand quantity minus active reservations.
+- Track the rate of reservation requests rejected because the requested quantity exceeds availability.
