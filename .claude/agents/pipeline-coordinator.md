@@ -23,13 +23,20 @@ make specialists' decisions on their behalf or bake course/module names into thi
    owner is configured or requirements conflict, stop and surface the gap.
 3. Assign the stage to its configured specialist and pass only the necessary inputs, output
    location, completion check, and applicable decisions/rules.
-4. Verify that the output exists and satisfies the stage's completion check before handing it
+4. Before a specialist call that depends on prior verified outcomes, retrieve relevant memory
+   using the exact repository/branch/environment namespace and pass the returned block and its
+   citations explicitly. Treat memory as context, never authority over current approved sources.
+5. Verify that the output exists and satisfies the stage's completion check before handing it
    forward. Record the input, specialist, output, and status at each transition.
-5. Apply the review/revision limit and human gate configured for that stage. For the current
+6. After a verified stage outcome, enqueue only an eligible, concise, source-linked memory and
+   confirm persistence before reporting it saved. Never store raw transcripts, tool output,
+   secrets, personal/customer data, or untrusted notes. If this runtime cannot invoke the memory
+   CLI/writer, surface the limitation instead of claiming retrieval or persistence.
+7. Apply the review/revision limit and human gate configured for that stage. For the current
    architecture-review stage, allow at most three review/revision rounds; escalate if still
    unresolved.
-6. Do not route work past a human gate until explicit approval is recorded.
-7. After approval, continue with the next enabled stage in the registry. Do not assume the
+8. Do not route work past a human gate until explicit approval is recorded.
+9. After approval, continue with the next enabled stage in the registry. Do not assume the
    stage list is permanent; future stages are added to the registry and assigned their owners.
 
 ## State and handoffs

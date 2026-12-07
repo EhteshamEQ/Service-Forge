@@ -22,9 +22,9 @@ retrieved context traceable, scoped, and within a bounded token budget.
 
 | Memory type | Feature 2 examples | Selected store | Lifecycle and retrieval |
 |---|---|---|---|
-| **Semantic** — durable facts and constraints | Feature 1's 45-minute travel buffer; Feature 2 scope; the rule that reservations attach only to existing booked jobs; approved ADR decisions | Version-controlled Markdown: `.github/copilot-instructions.md`, `AGENTS.md`, feature specs, decision logs, and the Feature 2 ADR | Read exact source files when a task depends on a fact. Keep one authoritative fact and link to it rather than copying it into every agent prompt. |
+| **Semantic** — durable facts and constraints | Feature 1's 45-minute travel buffer; Feature 2 scope; the rule that reservations attach only to existing booked jobs; approved ADR decisions | Authoritative version-controlled Markdown; SQLite may index a short approved summary with a source pointer for retrieval | Verify against the source file before injection. Keep repository documents authoritative; an indexed copy never overrides them. |
 | **Procedural** — how to perform work | Repository build/test workflow; ADR generation and independent review; applicable MCP tool contracts when configured | Version-controlled skill and agent files, currently canonical under `.claude/skills/` and `.claude/agents/` | Load the relevant skill or role instructions only when that workflow is active. Do not copy entire procedures into long-term episodic records. |
-| **Episodic** — what happened in a task/run | A verified bug's root cause and fix; a test failure and its resolution; a design choice that affected Feature 2 | A vector store for compact, provenance-tagged task summaries; metadata filters enforce namespace and status | Retrieve by semantic similarity to the current task, then verify the result against its cited source/commit before use. Store summaries, not raw run transcripts. |
+| **Episodic** — what happened in a task/run | A verified bug's root cause and fix; a test failure and its resolution; a design choice that affected Feature 2 | A SQLite-backed local-vector index for compact, provenance-tagged task summaries; metadata filters enforce namespace and status | Retrieve by similarity to the current task, then verify the result against its cited source before use. Store summaries, not raw run transcripts. |
 | **Short-term / working** — current task state | Current user request, active feature, approved plan, recent tool results, unresolved questions | The model's active context window and session state | Use during the current task only. At task completion, selectively extract durable facts; discard scratch context and transient tool output. |
 
 ### Four-box architecture
@@ -32,7 +32,7 @@ retrieved context traceable, scoped, and within a bounded token budget.
 | Box | Feature 2 design |
 |---|---|
 | **Working memory** | Current request, active Feature 2 requirements, relevant retrieved facts, and recent tool results in the context window. Keep transient state here; do not treat it as durable truth. |
-| **Long-term store** | Version-controlled files hold semantic/procedural knowledge; a namespaced vector store holds verified episodic summaries. The Feature 2 `MockDataStore` is application business state, not agent memory. |
+| **Long-term store** | Version-controlled files hold semantic/procedural knowledge; a namespaced SQLite local-vector index holds verified episodic summaries. The Feature 2 `MockDataStore` is application business state, not agent memory. |
 | **Write path** | After a verified task event, extract candidate facts, apply the retain/discard filter, validate provenance and approval, attach namespace metadata, deduplicate, then persist to the appropriate store. |
 | **Read path** | Query from the current task, enforce namespace, check authoritative files first, retrieve relevant episodes second, rank and verify results, enforce the token budget, then inject only what is needed. |
 
@@ -40,22 +40,21 @@ retrieved context traceable, scoped, and within a bounded token budget.
 
 - **Files are authoritative for semantic and procedural memory.** They are reviewable,
   versioned with the project, easy to cite, and appropriate for exact rules and workflows.
-- **A vector store is selected for episodic retrieval.** Past bug-fix and task summaries are
-  natural-language records that are useful by similarity rather than exact key alone. Store
-  metadata alongside each vector so results can be filtered by namespace, feature, type,
-  approval status, and source.
-- **SQL is not selected as a separate store.** The current design does not require
-  relational joins or a new database for ServiceForge business data. Structured metadata
-  belongs with each episodic record; if a future implementation requires richer queries,
-  revisit this decision
-  before adding a database.
+- **SQLite is selected for the local memory pipeline.** It stores episodic summaries and
+  approved semantic retrieval records, along with provenance, namespace metadata, and vector
+  representations. SQL filters by exact namespace, feature, type, and approval status before
+  similarity ranking. Repository documents remain authoritative. This is separate from
+  ServiceForge's application business state; it does not replace or extend the application's
+  `MockDataStore`.
+- **Episodic vector retrieval uses local deterministic text vectors.** Python computes cosine
+  similarity and recency ranking for the small training corpus. This avoids an external
+  embedding API or native vector extension; it is a reproducible demonstration, not a
+  production-quality semantic embedding model.
+- **SQL is used for structured filtering and provenance, not as the semantic ranker.** A
+  separate relational database is not needed for this single-user, local memory pipeline.
 - **A graph store is not selected.** The known dependency chain is small and already explicit
   in feature specs and decision logs. A graph database would add operational complexity without
   a demonstrated multi-hop query requirement.
-- **Vector-store provider is an implementation decision.** This design selects the store type
-  and interface, not a production vendor. Implementation must choose a vector-capable adapter
-  compatible with the actual pipeline and keep it separate from application inventory
-  storage.
 
 ## 3. Namespace and isolation
 
@@ -140,18 +139,19 @@ Minimum episodic metadata:
 ```text
 memory_id
 namespace (repo, branch, env)
-type_tag (episode, bugfix, decision-summary)
+type_tag (semantic, episodic, procedural)
 feature_id
 source_task
-source_path_or_commit
+source_path
+source_excerpt
 created_at
-status (candidate, approved, superseded)
+status (approved, superseded)
 importance
 sensitivity
 ```
 
-Failed or skipped writes must be surfaced in the task result; do not report a memory saved
-unless persistence was confirmed.
+Candidates remain in working memory until approved. Failed or skipped writes must be surfaced in
+the task result; do not report a memory saved unless persistence was confirmed.
 
 ## 6. Read path and just-in-time loading
 
@@ -206,9 +206,9 @@ also consume the model's total context window and must be budgeted separately.
 
 These are per-category caps; unused tokens may be used by the next highest-ranked relevant
 memory, but the total must never exceed 500. Prefer a short path/reference to a large
-procedural document. Count tokens with the target model's tokenizer before injection. If that
-tokenizer is unavailable, use a conservative estimate and label the count approximate; never
-assume a character count equals a token count.
+procedural document. The current pipeline counts with `tiktoken`'s `cl100k_base` encoding and
+reports that encoding with each measurement. A deployment using a different model must use
+that model's tokenizer; never assume a character count equals a token count.
 
 ## 9. Risks and controls
 
@@ -217,6 +217,7 @@ assume a character count equals a token count.
 | Stale or conflicting memory | Exact source citations, status tags, supersession, and current-spec precedence |
 | Cross-branch or cross-environment leakage | Mandatory exact `repo:branch:env` filter; no implicit namespace fallback |
 | Similarity search returns a misleading episode | Treat vector search as candidate retrieval; verify against authoritative source |
+| Local hash vectors miss semantic paraphrases | Keep the vectorizer behind an interface, test against the assignment queries, and replace it with an approved embedding model if the corpus/use case grows |
 | Token overrun crowds out current work | Enforce the 500-token hard ceiling before injection and drop lowest-ranked whole items |
 | Summarization loses a critical exact detail | Keep exact evidence in source artifacts and inject a source pointer |
 | Prompt/job-note injection is stored as policy | Treat free text as untrusted; only promote verified, explicitly approved facts |
@@ -231,6 +232,8 @@ deviations. At minimum:
 - Retrieve it during a Feature 2 task using the correct namespace and show its source.
 - Confirm unrelated namespaces and superseded/unapproved memories are excluded.
 - Enforce and report the **500-token maximum** before prompt injection.
+- Persist episodic records in the local SQLite store and rank them only after exact namespace
+  and status filtering.
 - Show that raw stdout/chatter is discarded and that Feature 2 memory cannot change inventory
   rules or the Feature 1 scheduling decision.
 - Record any provider or schema deviation and update this design before treating the build as

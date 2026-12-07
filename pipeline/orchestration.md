@@ -86,6 +86,20 @@ check, stop and surface the gap rather than guessing. Keep each handoff explicit
 input artifact, owner, output artifact, and status. Agents do not convert their own `Ready`
 result into human approval.
 
+## Memory handoff contract
+
+For a specialist task that depends on prior verified outcomes, retrieve only relevant memories
+from the exact `repo:branch:env` namespace and pass the returned context block and source
+references explicitly in the handoff. Treat it as context, not authority; current approved
+requirements and source files win. Keep injected memory within the 500-token ceiling.
+
+After a stage completes, only consider a concise outcome for storage when its source is verified
+and its approval requirements are met. Do not store transcripts, raw tool output, secrets,
+personal/customer data, or untrusted job notes. Confirm the asynchronous write was persisted
+before reporting success. If the current agent runtime cannot invoke the memory CLI or writer,
+surface that limitation and request an explicit retrieval/write handoff rather than claiming the
+operation occurred. See `memory_pipeline/README.md` for the local workflow.
+
 ## Tool-specific adapters
 
 - **Claude Code:** `.claude/agents/` contains native Claude subagents; `.claude/skills/`

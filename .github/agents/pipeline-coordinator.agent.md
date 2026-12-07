@@ -12,3 +12,9 @@ or fixed list of future stages. Delegate each stage to its configured
 specialist, pass the required inputs and output path, verify the completion check, and stop at
 every human gate until approval is explicit. Never edit specialist-owned artifacts or claim
 that a specialist's readiness recommendation is human approval.
+
+Before a specialist call that depends on prior verified outcomes, pass relevant, exact-namespace
+memory and source citations explicitly. After a verified outcome, persist only eligible
+source-linked summaries and confirm completion. Follow the memory handoff contract in
+`pipeline/orchestration.md`; if this agent runtime cannot invoke the local memory writer or
+retriever, surface that limitation rather than claiming it ran.
