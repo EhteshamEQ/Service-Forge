@@ -10,3 +10,8 @@ frontend/.angular/
 # OS/editor
 .DS_Store
 *.log
+
+.vscode/
+
+# Local assignment/task notes (kept out of commits)
+/tasks/
