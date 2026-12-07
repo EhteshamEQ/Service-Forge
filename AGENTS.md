@@ -29,11 +29,14 @@ npm start                    # serves http://localhost:4200
 | What | Where |
 |---|---|
 | The orchestration pipeline (tool-agnostic, read this first) | `pipeline/orchestration.md` |
-| Agent role definitions (BA / Developer / Tester) | `.claude/agents/*.md` — plain markdown with a small YAML header for Claude Code; readable as-is by any tool |
+| Agent role definitions (Pipeline Coordinator / Architect / Design Reviewer / BA / Developer / Tester / Bugfix) | `.claude/agents/*.md` — native Claude format, readable as-is by other tools |
+| GitHub Copilot custom agents | `.github/agents/*.agent.md` |
 | Skills (reusable how-to knowledge) | `.claude/skills/*/SKILL.md` |
 | Feature specifications (one file per feature — see the [feature-spec convention](pipeline/features/feature-1-technician-availability.md)) | `pipeline/features/feature-N-<slug>.md` |
+| Feature-specific design, planning and review artifacts | Workspace selected by the Coordinator; the current Feature 2 assignment uses `pipeline/feature2/` |
 | Decisions made while building a feature (what later features must remember) | `pipeline/decisions/feature-N-decisions.md` |
 | Project-wide rules | `pipeline/rules/*.md` — currently `pipeline/rules/technician-booking-conflicts.md` |
+| Local task/assignment notes (not committed) | `tasks/` |
 
 ## Coding conventions
 
@@ -41,8 +44,16 @@ npm start                    # serves http://localhost:4200
 - **Frontend (Angular):** one component per screen area under `src/app/`; HTTP calls isolated in `services/`; no business logic in components — components render and delegate.
 - **Both:** no real database, no external services — mock/in-memory data only, seeded at startup. Do not introduce a database dependency without an explicit decision recorded in `pipeline/decisions/`.
 
+## Architecture workflow
+
+After the requirements gate, the Pipeline Coordinator follows the stage registry in
+`pipeline/orchestration.md`. For the configured architecture stage, the Architect creates or
+revises the ADR and an independent Design Reviewer records findings without editing it. The
+Coordinator repeats the review cycle as needed, up to three rounds before escalating to a
+human. A human must approve the design before implementation starts.
+
 ## Cross-tool notes
 
 - **Codex / any AGENTS.md-aware CLI agent:** you're already reading the right file. Go to `pipeline/orchestration.md` next.
-- **GitHub Copilot:** see `.github/copilot-instructions.md` and the reusable prompt files in `.github/prompts/`.
+- **GitHub Copilot:** see `.github/copilot-instructions.md` and the custom agents in `.github/agents/`.
 - **Claude Code:** see `CLAUDE.md` — it imports this file and adds the subagent/skill wiring specific to Claude Code.

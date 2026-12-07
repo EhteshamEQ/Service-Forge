@@ -1,21 +1,28 @@
 # Copilot instructions — ServiceForge
 
-Read `AGENTS.md` at the repo root first — it is the tool-agnostic entry point every tool in this repo shares. This file only adds Copilot-specific pointers.
+Read `AGENTS.md` first for repository-wide rules and `pipeline/orchestration.md` for the
+extensible feature-delivery stage registry.
 
-## The pipeline
+## Copilot workflow entry points
 
-Any "develop this feature: `<intent>`" request must go through the three-step pipeline in `pipeline/orchestration.md` (BA → Developer → Tester). Do not jump straight to writing code for a new feature.
+- Workspace custom agents are in `.github/agents/*.agent.md`; these are the supported Copilot
+  agent definitions.
+- Reusable skills stay canonical under `.claude/skills/`. Copilot agents explicitly read the
+  applicable skill files from that directory; do not keep duplicate Copilot copies.
+- The tool-agnostic role instructions and Claude-native subagents remain in `.claude/agents/`.
+  Copilot agents load the applicable role definition and skills from those paths.
+- Do not add or rely on `.github/prompts/*.prompt.md` for Copilot-harness workflows. VS Code
+  prompt files run only in the Local harness, which is deprecated and scheduled for removal in
+  February 2027. Use a custom agent for a specialist role and an Agent Skill for a reusable
+  workflow.
+- The `pipeline-coordinator` is module- and feature-agnostic. When stages are added, update the
+  registry and adapter rather than renaming the Coordinator or embedding new stage logic in
+  its identity.
 
-## Role definitions
+## Repository conventions
 
-The BA, Developer, Tester, and Bugfix roles are defined in full under `.claude/agents/*.md`. They were written in Claude Code's subagent format (a small YAML header, then the role body) but the content is plain markdown — read and follow them the same way you'd follow any instruction file. Reusable prompt versions are in `.github/prompts/`; use `bugfix-agent.prompt.md` to invoke the Bugfix role in Copilot.
-
-## Skills
-
-Load `.claude/skills/build-code-skill/SKILL.md` before writing backend or frontend code — it has the package layout, DI style, REST conventions, and Angular conventions this repo expects. `.claude/skills/spec-generation-skill/SKILL.md` and `.claude/skills/migration-safety-skill/SKILL.md` apply to the BA role and to data-model changes respectively.
-
-## Conventions to always respect
-
-- No real database — mock/in-memory data only (`MockDataStore` on the backend).
-- Constructor injection only on the backend; no HTTP calls inside Angular components, always through a service.
-- Every feature has exactly one spec file under `pipeline/features/`, never merged with another feature's spec.
+- No real database — use mock/in-memory data only (`MockDataStore` on the backend).
+- Constructor injection only on the backend; Angular HTTP calls belong in services, not
+  components.
+- Each feature has its own specification under `pipeline/features/`.
+- Load the applicable role definition, skill, decision log, and rule files before acting.

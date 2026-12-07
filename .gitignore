@@ -12,3 +12,6 @@ frontend/.angular/
 *.log
 
 .vscode/
+
+# Local assignment/task notes (kept out of commits)
+/tasks/
