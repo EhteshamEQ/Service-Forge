@@ -1,0 +1,318 @@
+{
+  "schemaVersion": 1,
+  "revision": 13,
+  "runId": "6ace87fc-a492-4834-ae07-8d8f37a2aff1",
+  "featureId": "feature-2-parts-reservation",
+  "specPath": "pipeline/features/feature-2-parts-reservation.md",
+  "workspacePath": "pipeline/feature2",
+  "status": "completed",
+  "activeStageId": null,
+  "blockedReason": null,
+  "pendingHumanAction": null,
+  "lastError": null,
+  "stages": [
+    {
+      "id": "requirements",
+      "owner": "ba-agent",
+      "participants": [],
+      "dependsOn": [],
+      "approvalRequired": true,
+      "status": "completed",
+      "approvalStatus": "approved",
+      "approvalEvidence": "Approved by the human reviewer.",
+      "approvalRecordedAt": "2026-12-08T21:57:14Z",
+      "summary": "Existing committed spec covers scope, Feature 1 dependency (45-min buffer), 7 acceptance criteria, edge cases and DoD. Awaiting human approval.",
+      "inputArtifacts": [],
+      "outputArtifacts": [
+        "pipeline/features/feature-2-parts-reservation.md"
+      ],
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedAt": "2026-12-08T21:56:18Z",
+          "finishedAt": "2026-12-08T21:56:30Z",
+          "error": null
+        }
+      ],
+      "reviewRound": 0,
+      "blockedReason": null,
+      "error": null
+    },
+    {
+      "id": "architecture-review",
+      "owner": "architect-agent",
+      "participants": [
+        "design-review-agent"
+      ],
+      "dependsOn": [
+        "requirements"
+      ],
+      "approvalRequired": true,
+      "status": "completed",
+      "approvalStatus": "approved",
+      "approvalEvidence": "Approved by the human reviewer with all five ADR defaults: (1) duplicate submissions accepted as-is, no request ID; (2) job not booked -> 409; (3) repeat release -> 200, no state change; (4) list/release allowed for any existing job, only reserve requires a booked job; (5) no Feature 1 hardening.",
+      "approvalRecordedAt": "2026-12-08T22:09:04Z",
+      "summary": "ADR revised through 2 review rounds; reviewer outcome Ready (recommendation only). Round-2 clarifications folded in by Architect without separate re-review. 5 open questions pending human decision.",
+      "inputArtifacts": [
+        "pipeline/features/feature-2-parts-reservation.md"
+      ],
+      "outputArtifacts": [
+        "pipeline/feature2/architecture-adr.md",
+        "pipeline/feature2/design-review.md"
+      ],
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedAt": "2026-12-08T21:57:25Z",
+          "finishedAt": "2026-12-08T22:06:18Z",
+          "error": null
+        }
+      ],
+      "reviewRound": 2,
+      "blockedReason": null,
+      "error": null
+    },
+    {
+      "id": "implementation",
+      "owner": "developer-agent",
+      "participants": [],
+      "dependsOn": [
+        "architecture-review"
+      ],
+      "approvalRequired": false,
+      "status": "completed",
+      "approvalStatus": "not_required",
+      "approvalEvidence": null,
+      "approvalRecordedAt": null,
+      "summary": "T-01..T-04 implemented per approved ADR (backend model/service/controller/store additions, Angular service+UI). Feature 1 files untouched; MockDataStore additive only. mvn test: 25 pass (23 Feature 1 unchanged + 2 smoke); Angular build OK per developer. Full test matrix deferred to verification.",
+      "inputArtifacts": [
+        "pipeline/feature2/architecture-adr.md",
+        "pipeline/feature2/design-review.md"
+      ],
+      "outputArtifacts": [
+        "backend/src/main/java/com/serviceforge/service/PartsReservationService.java",
+        "backend/src/main/java/com/serviceforge/controller/PartsReservationController.java",
+        "frontend/src/app/parts-reservation/parts-reservation.component.ts"
+      ],
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedAt": "2026-12-08T22:10:03Z",
+          "finishedAt": "2026-12-08T22:15:22Z",
+          "error": null
+        }
+      ],
+      "reviewRound": 0,
+      "blockedReason": null,
+      "error": null
+    },
+    {
+      "id": "verification",
+      "owner": "tester-agent",
+      "participants": [],
+      "dependsOn": [
+        "implementation"
+      ],
+      "approvalRequired": true,
+      "status": "completed",
+      "approvalStatus": "approved",
+      "approvalEvidence": "Approved by the human reviewer after reviewing verification evidence.",
+      "approvalRecordedAt": "2026-12-08T22:28:32Z",
+      "summary": "54 backend tests pass (23 Feature 1 unchanged + 31 new); Angular build OK; AC1-7 each mapped to passing tests; race test fails without lock. Not automatically verified: UI behaviour (no frontend test runner), reschedule (no endpoint). Awaiting human review of evidence.",
+      "inputArtifacts": [
+        "backend/src/main/java/com/serviceforge/service/PartsReservationService.java",
+        "backend/src/main/java/com/serviceforge/controller/PartsReservationController.java",
+        "frontend/src/app/parts-reservation/parts-reservation.component.ts"
+      ],
+      "outputArtifacts": [
+        "pipeline/feature2/verification-report.md",
+        "backend/src/test/java/com/serviceforge/controller/PartsReservationApiTest.java",
+        "backend/src/test/java/com/serviceforge/controller/PartsReservationConcurrencyTest.java"
+      ],
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedAt": "2026-12-08T22:15:27Z",
+          "finishedAt": "2026-12-08T22:22:46Z",
+          "error": null
+        }
+      ],
+      "reviewRound": 0,
+      "blockedReason": null,
+      "error": null
+    }
+  ],
+  "handoffs": [
+    {
+      "fromStageId": "requirements",
+      "toStageId": "architecture-review",
+      "owner": "architect-agent",
+      "status": "ready",
+      "inputArtifacts": [
+        "pipeline/features/feature-2-parts-reservation.md"
+      ],
+      "summary": "Existing committed spec covers scope, Feature 1 dependency (45-min buffer), 7 acceptance criteria, edge cases and DoD. Awaiting human approval.",
+      "createdAt": "2026-12-08T21:57:14Z"
+    },
+    {
+      "fromStageId": "architecture-review",
+      "toStageId": "implementation",
+      "owner": "developer-agent",
+      "status": "ready",
+      "inputArtifacts": [
+        "pipeline/feature2/architecture-adr.md",
+        "pipeline/feature2/design-review.md"
+      ],
+      "summary": "ADR revised through 2 review rounds; reviewer outcome Ready (recommendation only). Round-2 clarifications folded in by Architect without separate re-review. 5 open questions pending human decision.",
+      "createdAt": "2026-12-08T22:09:04Z"
+    },
+    {
+      "fromStageId": "implementation",
+      "toStageId": "verification",
+      "owner": "tester-agent",
+      "status": "ready",
+      "inputArtifacts": [
+        "backend/src/main/java/com/serviceforge/service/PartsReservationService.java",
+        "backend/src/main/java/com/serviceforge/controller/PartsReservationController.java",
+        "frontend/src/app/parts-reservation/parts-reservation.component.ts"
+      ],
+      "summary": "T-01..T-04 implemented per approved ADR (backend model/service/controller/store additions, Angular service+UI). Feature 1 files untouched; MockDataStore additive only. mvn test: 25 pass (23 Feature 1 unchanged + 2 smoke); Angular build OK per developer. Full test matrix deferred to verification.",
+      "createdAt": "2026-12-08T22:15:22Z"
+    }
+  ],
+  "events": [
+    {
+      "eventId": "9ab942a0-23d9-4139-b76b-341ad265be63",
+      "type": "run_initialized",
+      "stageId": null,
+      "summary": "Initialized run for feature feature-2-parts-reservation.",
+      "createdAt": "2026-12-08T21:56:18Z"
+    },
+    {
+      "eventId": "8f393eb0-7410-4e08-986b-badfa2a9717f",
+      "type": "stage_started",
+      "stageId": "requirements",
+      "summary": "Started attempt 1.",
+      "createdAt": "2026-12-08T21:56:18Z"
+    },
+    {
+      "eventId": "7f67519d-58b9-4a98-aad9-c25ea0f426dc",
+      "type": "approval_requested",
+      "stageId": "requirements",
+      "summary": "Stage output is awaiting human approval.",
+      "createdAt": "2026-12-08T21:56:30Z"
+    },
+    {
+      "eventId": "39cae03e-23a6-4f64-a1e7-48d1be806575",
+      "type": "human_response_recorded",
+      "stageId": "requirements",
+      "summary": "Recorded approval response (approved).",
+      "createdAt": "2026-12-08T21:57:14Z"
+    },
+    {
+      "eventId": "c8c2d22e-3d4d-40a1-8dba-51b6f0c148b9",
+      "type": "stage_started",
+      "stageId": "architecture-review",
+      "summary": "Started attempt 1.",
+      "createdAt": "2026-12-08T21:57:25Z"
+    },
+    {
+      "eventId": "58ed857c-5340-4ca5-9a66-2a8c90f4c441",
+      "type": "review_round_recorded",
+      "stageId": "architecture-review",
+      "summary": "Review revision round 1 of 3.",
+      "createdAt": "2026-12-08T22:01:10Z"
+    },
+    {
+      "eventId": "d4255aa6-65cc-41e7-a5df-4987b78242f4",
+      "type": "review_round_recorded",
+      "stageId": "architecture-review",
+      "summary": "Review revision round 2 of 3.",
+      "createdAt": "2026-12-08T22:05:11Z"
+    },
+    {
+      "eventId": "82f3df30-65e9-4ca2-b794-694a1e05205e",
+      "type": "approval_requested",
+      "stageId": "architecture-review",
+      "summary": "Stage output is awaiting human approval.",
+      "createdAt": "2026-12-08T22:06:18Z"
+    },
+    {
+      "eventId": "34be6e52-5620-440c-90ab-4d70582123b6",
+      "type": "human_response_recorded",
+      "stageId": "architecture-review",
+      "summary": "Recorded approval response (approved).",
+      "createdAt": "2026-12-08T22:09:04Z"
+    },
+    {
+      "eventId": "dde3913f-bf0a-435c-aa3c-1c84bb5f4caf",
+      "type": "stage_started",
+      "stageId": "implementation",
+      "summary": "Started attempt 1.",
+      "createdAt": "2026-12-08T22:10:03Z"
+    },
+    {
+      "eventId": "a3cdc6dd-4126-4816-a3e4-34f20f7bb671",
+      "type": "stage_completed",
+      "stageId": "implementation",
+      "summary": "T-01..T-04 implemented per approved ADR (backend model/service/controller/store additions, Angular service+UI). Feature 1 files untouched; MockDataStore additive only. mvn test: 25 pass (23 Feature 1 unchanged + 2 smoke); Angular build OK per developer. Full test matrix deferred to verification.",
+      "createdAt": "2026-12-08T22:15:22Z"
+    },
+    {
+      "eventId": "857ff2f5-cb2b-411d-8526-d0f4cbbc2684",
+      "type": "stage_started",
+      "stageId": "verification",
+      "summary": "Started attempt 1.",
+      "createdAt": "2026-12-08T22:15:27Z"
+    },
+    {
+      "eventId": "c27734ba-e537-4d5a-a749-fe341860f5ab",
+      "type": "approval_requested",
+      "stageId": "verification",
+      "summary": "Stage output is awaiting human approval.",
+      "createdAt": "2026-12-08T22:22:46Z"
+    },
+    {
+      "eventId": "bd2754e5-6434-4388-8985-8381acab9d6e",
+      "type": "human_response_recorded",
+      "stageId": "verification",
+      "summary": "Recorded approval response (approved).",
+      "createdAt": "2026-12-08T22:28:32Z"
+    }
+  ],
+  "humanResponses": [
+    {
+      "actionId": "5ed1f1e8-c9f1-416e-8cb6-cc25edb91fde",
+      "stageId": "requirements",
+      "actionType": "approval",
+      "response": "Approved by the human reviewer.",
+      "decision": "approved",
+      "responder": "human",
+      "recordedAt": "2026-12-08T21:57:14Z"
+    },
+    {
+      "actionId": "a2be441d-e102-4996-8fd3-135baff2d29a",
+      "stageId": "architecture-review",
+      "actionType": "approval",
+      "response": "Approved by the human reviewer with all five ADR defaults: (1) duplicate submissions accepted as-is, no request ID; (2) job not booked -> 409; (3) repeat release -> 200, no state change; (4) list/release allowed for any existing job, only reserve requires a booked job; (5) no Feature 1 hardening.",
+      "decision": "approved",
+      "responder": "human",
+      "recordedAt": "2026-12-08T22:09:04Z"
+    },
+    {
+      "actionId": "5bf5a4d8-5ee5-404f-bd51-2c0d3c372be8",
+      "stageId": "verification",
+      "actionType": "approval",
+      "response": "Approved by the human reviewer after reviewing verification evidence.",
+      "decision": "approved",
+      "responder": "human",
+      "recordedAt": "2026-12-08T22:28:32Z"
+    }
+  ],
+  "createdAt": "2026-12-08T21:56:18Z",
+  "updatedAt": "2026-12-08T22:28:32Z"
+}

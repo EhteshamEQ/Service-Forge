@@ -2,6 +2,9 @@ package com.serviceforge.data;
 
 import com.serviceforge.model.Job;
 import com.serviceforge.model.JobStatus;
+import com.serviceforge.model.Part;
+import com.serviceforge.model.Reservation;
+import com.serviceforge.model.ReservationStatus;
 import com.serviceforge.model.Technician;
 import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Component;
@@ -10,8 +13,11 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -25,8 +31,20 @@ public class MockDataStore {
     private final List<Job> jobs = new ArrayList<>();
     private final AtomicLong jobIdSequence = new AtomicLong(1);
 
+    // Feature 2 state: only touched while holding partsLock.
+    private final List<Part> parts = new ArrayList<>();
+    private final List<Reservation> reservations = new ArrayList<>();
+    private final AtomicLong reservationIdSequence = new AtomicLong(1);
+    private final ReentrantLock partsLock = new ReentrantLock();
+
     @PostConstruct
     public void seed() {
+        // Seeded parts (illustrative). Part 4 has a single unit so the last-unit race is easy to exercise.
+        parts.add(new Part(1L, "Compressor capacitor", 10));
+        parts.add(new Part(2L, "Air filter 20x25", 25));
+        parts.add(new Part(3L, "Digital thermostat", 5));
+        parts.add(new Part(4L, "Refrigerant R-410A canister", 1));
+
         technicians.add(new Technician(1L, "Jordan Reyes", "North"));
         technicians.add(new Technician(2L, "Priya Nair", "South"));
         technicians.add(new Technician(3L, "Sam Okafor", "East"));
@@ -70,5 +88,96 @@ public class MockDataStore {
 
     public Long nextJobId() {
         return jobIdSequence.getAndIncrement();
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Feature 2 - parts and reservations.
+    //
+    // All part/reservation state is guarded by ONE lock. Callers run their whole check-and-write
+    // inside withPartsLock(...); the raw accessors below refuse to run unless that lock is held.
+    // Entities (Part, Reservation) must not escape the lock: callers build immutable views inside it.
+    // ---------------------------------------------------------------------------------------
+
+    /**
+     * Read-only job lookup for Feature 2. Reads a copy of the job list (ArrayList#toArray does not
+     * check modCount, so a concurrent bookJob cannot cause a ConcurrentModificationException here),
+     * skips null slots, reads the status once, and returns empty for a missing job or a null status.
+     */
+    public Optional<JobStatus> findJobStatus(Long id) {
+        return findStatusIn(jobs.toArray(), id);
+    }
+
+    static Optional<JobStatus> findStatusIn(Object[] snapshot, Long id) {
+        for (Object slot : snapshot) {
+            if (slot == null) {
+                continue;
+            }
+            Job job = (Job) slot;
+            if (Objects.equals(job.getId(), id)) {
+                JobStatus status = job.getStatus();
+                return Optional.ofNullable(status);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** Runs {@code action} while holding the single parts/reservations lock. */
+    public <T> T withPartsLock(Supplier<T> action) {
+        partsLock.lock();
+        try {
+            return action.get();
+        } finally {
+            partsLock.unlock();
+        }
+    }
+
+    /** Caller must hold the parts lock. */
+    public List<Part> allParts() {
+        requirePartsLock();
+        return new ArrayList<>(parts);
+    }
+
+    /** Caller must hold the parts lock. */
+    public Optional<Part> findPart(Long id) {
+        requirePartsLock();
+        return parts.stream().filter(p -> p.getId().equals(id)).findFirst();
+    }
+
+    /** Caller must hold the parts lock. */
+    public List<Reservation> findReservationsForJob(Long jobId) {
+        requirePartsLock();
+        return reservations.stream()
+                .filter(r -> r.getJobId().equals(jobId))
+                .collect(Collectors.toList());
+    }
+
+    /** Caller must hold the parts lock. */
+    public Optional<Reservation> findReservation(Long id) {
+        requirePartsLock();
+        return reservations.stream().filter(r -> r.getId().equals(id)).findFirst();
+    }
+
+    /** Sum of ACTIVE reservation quantities for a part. Caller must hold the parts lock. */
+    public int activeQuantityFor(Long partId) {
+        requirePartsLock();
+        return reservations.stream()
+                .filter(r -> r.getStatus() == ReservationStatus.ACTIVE && r.getPartId().equals(partId))
+                .mapToInt(Reservation::getQuantity)
+                .sum();
+    }
+
+    /** Appends a new ACTIVE reservation. Caller must hold the parts lock. */
+    public Reservation addReservation(Long jobId, Long partId, int quantity) {
+        requirePartsLock();
+        Reservation reservation = new Reservation(reservationIdSequence.getAndIncrement(),
+                jobId, partId, quantity, ReservationStatus.ACTIVE, LocalDateTime.now());
+        reservations.add(reservation);
+        return reservation;
+    }
+
+    private void requirePartsLock() {
+        if (!partsLock.isHeldByCurrentThread()) {
+            throw new IllegalStateException("Parts lock must be held to access parts/reservations");
+        }
     }
 }

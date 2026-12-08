@@ -29,6 +29,7 @@ VALID_STATUSES = {
 VALID_HUMAN_ACTIONS = {"input", "decision", "approval"}
 FEATURE_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 MAX_SUMMARY_LENGTH = 2000
+MAX_REVIEW_ROUNDS = 3
 LOCK_TIMEOUT_SECONDS = 10.0
 _PROCESS_LOCK = threading.RLock()
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
@@ -866,6 +867,28 @@ class PipelineStateStore:
 
         return self._update(state_path, mutate)
 
+    def record_review_round(self, state_path: str | Path, stage_id: str) -> dict[str, Any]:
+        def mutate(state: dict[str, Any]) -> None:
+            stage = self._stage(state, stage_id)
+            if stage["status"] != "in_progress" or state["activeStageId"] != stage_id:
+                raise PipelineStateError("Review rounds can only be recorded on the active stage.")
+            if not stage["participants"]:
+                raise PipelineStateError(f"Stage '{stage_id}' has no review participants.")
+            if stage["reviewRound"] >= MAX_REVIEW_ROUNDS:
+                raise PipelineStateError(
+                    f"Stage '{stage_id}' already used {MAX_REVIEW_ROUNDS} review rounds; "
+                    "escalate to a human with request-human instead of revising again."
+                )
+            stage["reviewRound"] += 1
+            _append_event(
+                state,
+                "review_round_recorded",
+                stage_id,
+                f"Review revision round {stage['reviewRound']} of {MAX_REVIEW_ROUNDS}.",
+            )
+
+        return self._update(state_path, mutate)
+
     def block_stage(
         self, state_path: str | Path, stage_id: str, reason: str
     ) -> dict[str, Any]:
@@ -1146,6 +1169,14 @@ def build_parser() -> argparse.ArgumentParser:
     respond.add_argument("--responder", default="human")
     respond.add_argument("--decision", choices=("approved", "rejected"))
 
+    review = commands.add_parser(
+        "bump-review-round",
+        help=f"Record one design-review revision round (max {MAX_REVIEW_ROUNDS}) on the active stage.",
+    )
+    review.add_argument("--feature-id", required=True)
+    review.add_argument("--workspace")
+    review.add_argument("--stage-id", required=True)
+
     block = commands.add_parser("block-stage", help="Persist a blocking prerequisite or dependency.")
     block.add_argument("--feature-id", required=True)
     block.add_argument("--workspace")
@@ -1214,6 +1245,8 @@ def main(argv: list[str] | None = None) -> int:
                 args.responder,
                 args.decision,
             )
+        elif args.command == "bump-review-round":
+            state = store.record_review_round(path, args.stage_id)
         elif args.command == "block-stage":
             state = store.block_stage(path, args.stage_id, args.reason)
         elif args.command == "fail-stage":

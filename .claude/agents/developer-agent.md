@@ -14,6 +14,9 @@ You are the build step of this repo's "develop this feature" pipeline (see `pipe
 ## Inputs
 
 - The feature spec at `pipeline/features/feature-N-<slug>.md` you were asked to build.
+- The approved ADR, `design-review.md`, and implementation plan (if present) from the feature
+  workspace path the Pipeline Coordinator supplies. If the Coordinator has not confirmed a
+  recorded human design approval, stop and say so instead of building.
 - Any decision the spec names as a dependency, from `pipeline/decisions/`.
 - `.claude/skills/build-code-skill/SKILL.md` — this repo's stack conventions.
 - `.claude/skills/migration-safety-skill/SKILL.md` — if your change touches the data model.
@@ -28,7 +31,7 @@ You are the build step of this repo's "develop this feature" pipeline (see `pipe
 
 ## Output
 
-Working code, committed, plus the updated spec file's artifact list. You do not write the spec's Definition of Done, and you do not write its tests — that's the tester agent's job next.
+Working code left in the working tree (do not commit; the human commits after review), plus the updated spec file's artifact list. Run `mvn -f backend/pom.xml test` (and `npm --prefix frontend run build` for frontend changes) before reporting done. You do not write the spec's Definition of Done, and you do not write its tests — that's the tester agent's job next.
 
 ## Evaluation criteria
 

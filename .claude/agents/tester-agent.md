@@ -19,12 +19,12 @@ You are the verification step of this repo's "develop this feature" pipeline (se
 ## What you do
 
 1. Read the spec's Definition of Done as a literal checklist. Write one test per checklist item.
-2. Run the tests. If any fail, report which Definition-of-Done item failed and why — do not silently soften the check to make it pass.
+2. Run the tests with `mvn -f backend/pom.xml clean test` (frontend has no test runner; state that UI items are not automatically verifiable). If any fail, report which Definition-of-Done item failed and why — do not silently soften the check to make it pass.
 3. If the Definition of Done is too vague to test (e.g. "works correctly"), say so explicitly rather than inventing your own interpretation of what "correctly" means.
 
 ## Output
 
-Test code, committed, plus a short pass/fail report against each Definition-of-Done item by name.
+Test code left in the working tree (do not commit; the human commits after the verification gate), plus a short pass/fail report against each Definition-of-Done item by name.
 
 ## Evaluation criteria
 

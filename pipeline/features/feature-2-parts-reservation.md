@@ -10,7 +10,27 @@
 | **Definition of Done** | All acceptance criteria below pass; valid reservation and release operations update available quantities correctly; invalid and unavailable requests return clear errors without changing inventory; and automated tests cover the listed edge cases. |
 
 ## Artifacts this feature touches
-<filled in as the developer and tester agents do their work>
+Developer agent (implementation, T-01 to T-04). Paths relative to repo root.
+
+Backend, new:
+- `backend/src/main/java/com/serviceforge/model/Part.java`, `Reservation.java`, `ReservationStatus.java`
+- `backend/src/main/java/com/serviceforge/dto/PartView.java`, `ReservationView.java`, `CreateReservationRequest.java`
+- `backend/src/main/java/com/serviceforge/service/PartsReservationService.java`, `ResourceNotFoundException.java`, `InvalidRequestException.java`, `ReservationConflictException.java`
+- `backend/src/main/java/com/serviceforge/controller/PartsReservationController.java`
+- `backend/src/test/java/com/serviceforge/controller/PartsReservationSmokeTest.java` (developer smoke test only)
+
+Backend, changed (additive only):
+- `backend/src/main/java/com/serviceforge/data/MockDataStore.java` (seeded parts, reservation list/id sequence, single parts lock, read-only `findJobStatus`)
+
+Frontend, new:
+- `frontend/src/app/models/part.model.ts`
+- `frontend/src/app/services/parts-reservation.service.ts`
+- `frontend/src/app/parts-reservation/parts-reservation.component.ts`, `.html`, `.css`
+
+Frontend, changed:
+- `frontend/src/app/app.module.ts`, `frontend/src/app/app.component.html`
+
+Tester agent: <to be filled in>.
 
 ## User stories
 

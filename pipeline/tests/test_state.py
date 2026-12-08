@@ -78,6 +78,24 @@ class PipelineStateTests(unittest.TestCase):
         self.assertIn("waiting_for_human", statuses)
         self.assertEqual(6, len(statuses))
 
+    def test_review_rounds_are_capped_at_three_then_require_escalation(self) -> None:
+        self.store.start_stage(self.state_path, "requirements")
+        with self.assertRaises(state.PipelineStateError):
+            self.store.record_review_round(self.state_path, "requirements")
+
+        requirements = self._artifact("feature-alpha-requirements.md")
+        self.store.complete_stage(self.state_path, "requirements", "Ready.", [requirements])
+        action = self.store.load(self.state_path)["pendingHumanAction"]["actionId"]
+        self.store.respond_human(self.state_path, action, "Approved.", decision="approved")
+        self.store.start_stage(self.state_path, "design")
+
+        for expected in (1, 2, 3):
+            result = self.store.record_review_round(self.state_path, "design")
+            self.assertEqual(expected, result["stages"][1]["reviewRound"])
+        with self.assertRaisesRegex(state.PipelineStateError, "escalate to a human"):
+            self.store.record_review_round(self.state_path, "design")
+        self.assertEqual(3, self.store.load(self.state_path)["stages"][1]["reviewRound"])
+
     def test_state_validation_rejects_malformed_nested_records(self) -> None:
         original = self.store.load(self.state_path)
         invalid_states = []

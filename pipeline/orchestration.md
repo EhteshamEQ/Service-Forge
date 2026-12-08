@@ -24,20 +24,28 @@ artifact references, concise handoffs, errors, blockers, and human requests/resp
 It is not the SQLite long-term memory store. Do not copy raw conversations, logs, secrets, or
 full stage outputs into it, and do not inject the full JSON document into model context.
 
-From the repository root, initialize a run once its feature spec and workspace are approved:
-Use the configured project interpreter below (or substitute your environment's Python executable):
+One-time setup from the repository root (`state.py` itself is stdlib-only; the memory CLI
+needs `memory_pipeline/requirements.txt`):
 
-```powershell
-.\.venv\Scripts\python.exe pipeline/state.py init `
-  --feature-id feature-3-example `
-  --spec-path pipeline/features/feature-3-example.md `
-  --workspace pipeline/features/feature-3-example
+```
+python -m venv .venv
+./.venv/Scripts/python.exe -m pip install -r memory_pipeline/requirements.txt
+```
+
+Commands below use forward slashes and single lines so they run unchanged in Git Bash and
+PowerShell. On macOS/Linux substitute `./.venv/bin/python`.
+
+Initialize a run once its feature spec and workspace are approved. Always pass `--workspace`
+explicitly; do not rely on the CLI default. Feature 2 uses `pipeline/feature2`:
+
+```
+./.venv/Scripts/python.exe pipeline/state.py init --feature-id feature-3-example --spec-path pipeline/features/feature-3-example.md --workspace pipeline/features/feature-3-example
 ```
 
 Check a feature's state at any time:
 
-```powershell
-.\.venv\Scripts\python.exe pipeline/state.py status --feature-id feature-3-example
+```
+./.venv/Scripts/python.exe pipeline/state.py status --feature-id feature-3-example
 ```
 
 The status command reports the active stage, overall status, pending human action, blocker, or
@@ -49,14 +57,15 @@ Start a stage only when all dependencies are completed, then persist its result 
 paths. A gated stage becomes `waiting_for_human`; the CLI reports the action ID needed to record
 the decision:
 
-```powershell
-.\.venv\Scripts\python.exe pipeline/state.py start-stage --feature-id feature-3-example --stage-id requirements
-.\.venv\Scripts\python.exe pipeline/state.py complete-stage --feature-id feature-3-example --stage-id requirements `
-  --summary "Requirements are ready for review." `
-  --output-artifact pipeline/features/feature-3-example.md
-.\.venv\Scripts\python.exe pipeline/state.py respond-human --feature-id feature-3-example `
-  --action-id <action-id> --response "Approved by the human reviewer." --decision approved
 ```
+./.venv/Scripts/python.exe pipeline/state.py start-stage --feature-id feature-3-example --stage-id requirements
+./.venv/Scripts/python.exe pipeline/state.py complete-stage --feature-id feature-3-example --stage-id requirements --summary "Requirements are ready for review." --output-artifact pipeline/features/feature-3-example.md
+./.venv/Scripts/python.exe pipeline/state.py respond-human --feature-id feature-3-example --action-id <action-id> --response "Approved by the human reviewer." --decision approved
+```
+
+Run the state and memory unit tests with `./.venv/Scripts/python.exe -m unittest pipeline.tests.test_state`
+and `./.venv/Scripts/python.exe -m unittest memory_pipeline.tests.test_memory_pipeline`
+(`unittest discover -s pipeline/tests` does not work: the folder is not a package).
 
 If work needs a human answer rather than approval, use `request-human`, wait, and record the
 response with `respond-human`. The run remains paused until that response is recorded. Missing
@@ -103,6 +112,9 @@ capability is added; retain its input, owner, output, completion check, and appr
   `pipeline/features/feature-3-example/` for its ADR, review, plan, and later stage artifacts.
 - **Completion check:** each review finding is addressed by the Architect or explicitly
   declined with rationale. Allow at most three revision rounds, then escalate to a human.
+  Record each round with `pipeline/state.py bump-review-round --feature-id <id> --stage-id
+  architecture-review`; the CLI refuses a fourth round and the Coordinator must use
+  `request-human` instead.
 - **Gate:** `Ready` is a recommendation. A human must approve the design before implementation.
 
 ### Implementation
@@ -146,6 +158,12 @@ input artifact, owner, output artifact, and status. Agents do not convert their 
 result into human approval.
 
 ## Memory handoff contract
+
+Memory is keyed by branch. On a new branch, seed it once with
+`./.venv/Scripts/python.exe -m memory_pipeline.cli --db memory_pipeline/memory_store.sqlite3 seed --repo service-forge --env dev`;
+otherwise retrieval returns nothing. Follow `.claude/skills/memory-retrieval-skill/SKILL.md`.
+The Coordinator has Bash and runs the retrieval itself, then passes the result to specialists
+(specialists without Bash cannot).
 
 For a specialist task that depends on prior verified outcomes, retrieve only relevant memories
 from the exact `repo:branch:env` namespace and pass the returned context block and source

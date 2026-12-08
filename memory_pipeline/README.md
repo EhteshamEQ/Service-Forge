@@ -58,8 +58,9 @@ Retrieval requires an exact repository/branch/environment match, filters to appr
 checks the cited repository source, ranks by local vector similarity and recency, and enforces
 the 500-token `cl100k_base` ceiling before returning a source-linked context block. The
 orchestration contract requires passing this block to the relevant specialist as explicit task
-context. The current agent definitions do not have a CLI tool, so provide the retrieval result
-as an explicit handoff rather than assuming automatic invocation.
+context. Only the Pipeline Coordinator has Bash, so it runs the retrieval (see
+`.claude/skills/memory-retrieval-skill/SKILL.md`) and passes the result to specialists as an
+explicit handoff rather than assuming automatic invocation.
 
 ## Demonstrate write-to-later-read
 
