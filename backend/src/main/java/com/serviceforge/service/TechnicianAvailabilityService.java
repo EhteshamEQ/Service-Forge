@@ -1,12 +1,14 @@
 package com.serviceforge.service;
 
 import com.serviceforge.data.MockDataStore;
+import com.serviceforge.dto.TechnicianAvailabilityView;
 import com.serviceforge.model.Job;
 import com.serviceforge.model.JobStatus;
 import com.serviceforge.model.Technician;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -65,11 +67,35 @@ public class TechnicianAvailabilityService {
         return dataStore.save(job);
     }
 
+    /**
+     * Read-only availability check using the same overlap rule as {@link #bookJob}. Every job of the
+     * technician counts regardless of status; {@code excludeJobId} (may be null or unknown) is ignored
+     * when matching. With several conflicts, the job with the earliest start (lowest id on a tie) is reported.
+     */
+    public TechnicianAvailabilityView checkAvailability(Long technicianId, LocalDateTime start,
+                                                        LocalDateTime end, Long excludeJobId) {
+        dataStore.findTechnician(technicianId)
+                .orElseThrow(() -> new IllegalArgumentException("No technician with id " + technicianId));
+
+        Optional<Job> conflict = dataStore.getJobsForTechnician(technicianId).stream()
+                .filter(existing -> excludeJobId == null || !excludeJobId.equals(existing.getId()))
+                .filter(existing -> hasReservationOverlap(existing, start, end))
+                .min(Comparator.comparing(Job::getStartTime).thenComparing(Job::getId));
+
+        return new TechnicianAvailabilityView(technicianId, conflict.isEmpty(), TRAVEL_BUFFER_MINUTES,
+                conflict.map(Job::getId).orElse(null));
+    }
+
     private boolean hasReservationOverlap(Job existing, LocalDateTime candidateStart, LocalDateTime candidateEnd) {
-        LocalDateTime existingReservedEnd = existing.getEndTime().plusMinutes(TRAVEL_BUFFER_MINUTES);
+        return overlapsWithBuffer(existing.getStartTime(), existing.getEndTime(), candidateStart, candidateEnd);
+    }
+
+    static boolean overlapsWithBuffer(LocalDateTime existingStart, LocalDateTime existingEnd,
+                                      LocalDateTime candidateStart, LocalDateTime candidateEnd) {
+        LocalDateTime existingReservedEnd = existingEnd.plusMinutes(TRAVEL_BUFFER_MINUTES);
         LocalDateTime candidateReservedEnd = candidateEnd.plusMinutes(TRAVEL_BUFFER_MINUTES);
 
         return candidateStart.isBefore(existingReservedEnd)
-                && existing.getStartTime().isBefore(candidateReservedEnd);
+                && existingStart.isBefore(candidateReservedEnd);
     }
 }

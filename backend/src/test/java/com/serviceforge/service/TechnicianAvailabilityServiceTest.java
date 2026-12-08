@@ -1,6 +1,7 @@
 package com.serviceforge.service;
 
 import com.serviceforge.data.MockDataStore;
+import com.serviceforge.dto.TechnicianAvailabilityView;
 import com.serviceforge.model.Job;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -10,6 +11,8 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -130,6 +133,75 @@ class TechnicianAvailabilityServiceTest {
         assertEquals(1, technicianTwoJobs.size());
         assertTrue(technicianOneJobs.stream().allMatch(job -> job.getTechnicianId().equals(1L)));
         assertTrue(technicianTwoJobs.stream().allMatch(job -> job.getTechnicianId().equals(2L)));
+    }
+
+    @Test
+    void checkAvailabilityReportsFreeWindowExactlyAtTheTravelBufferBoundary() {
+        LocalDateTime start = secondSeededJobEnd().plusMinutes(TechnicianAvailabilityService.TRAVEL_BUFFER_MINUTES);
+
+        TechnicianAvailabilityView view = service.checkAvailability(1L, start, start.plusHours(1), null);
+
+        assertTrue(view.available());
+        assertEquals(TechnicianAvailabilityService.TRAVEL_BUFFER_MINUTES, view.bufferMinutes());
+        assertNull(view.conflictingJobId());
+    }
+
+    @Test
+    void checkAvailabilityReportsConflictOneMinuteInsideTheTravelBuffer() {
+        LocalDateTime start = secondSeededJobEnd()
+                .plusMinutes(TechnicianAvailabilityService.TRAVEL_BUFFER_MINUTES - 1);
+
+        TechnicianAvailabilityView view = service.checkAvailability(1L, start, start.plusHours(1), null);
+
+        assertFalse(view.available());
+        assertEquals(2L, view.conflictingJobId());
+    }
+
+    @Test
+    void checkAvailabilityReportsTheEarliestConflictWhenSeveralJobsOverlap() {
+        LocalDateTime start = firstSeededJobStart().plusHours(1);
+        LocalDateTime end = secondSeededJobEnd();
+
+        TechnicianAvailabilityView view = service.checkAvailability(1L, start, end, null);
+
+        assertFalse(view.available());
+        assertEquals(1L, view.conflictingJobId());
+    }
+
+    @Test
+    void checkAvailabilityIgnoresTheExcludedJobOnly() {
+        LocalDateTime start = firstSeededJobStart();
+        LocalDateTime end = firstSeededJobEnd();
+
+        assertTrue(service.checkAvailability(1L, start, end, 1L).available());
+        assertFalse(service.checkAvailability(1L, start, end, 2L).available());
+    }
+
+    @Test
+    void checkAvailabilityIgnoresAnExcludedJobIdThatDoesNotExist() {
+        LocalDateTime start = firstSeededJobStart();
+
+        TechnicianAvailabilityView view = service.checkAvailability(1L, start, start.plusHours(1), 999L);
+
+        assertFalse(view.available());
+        assertEquals(1L, view.conflictingJobId());
+    }
+
+    @Test
+    void checkAvailabilityDoesNotChangeBookings() {
+        LocalDateTime start = firstSeededJobStart();
+
+        service.checkAvailability(1L, start, start.plusHours(1), null);
+
+        assertEquals(2, dataStore.getJobsForTechnician(1L).size());
+    }
+
+    @Test
+    void checkAvailabilityRejectsAnUnknownTechnician() {
+        LocalDateTime start = firstSeededJobStart();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.checkAvailability(99L, start, start.plusHours(1), null));
     }
 
     private LocalDateTime firstSeededJobStart() {

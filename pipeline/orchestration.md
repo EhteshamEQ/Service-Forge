@@ -177,6 +177,15 @@ before reporting success. If the current agent runtime cannot invoke the memory 
 surface that limitation and request an explicit retrieval/write handoff rather than claiming the
 operation occurred. See `memory_pipeline/README.md` for the local workflow.
 
+## MCP tools
+
+The repo-root `.mcp.json` registers `serviceforge-dispatch` (`tools/serviceforge_dispatch_mcp`; contract in
+`tools/parts-stock-tool.md`, design in `pipeline/feature2/tool-design.md`). It is available to any Claude Code session,
+including the main-thread Pipeline Coordinator. Specialist subagents get these tools only if their `tools:` list adds
+them. Rules: the two read tools may be used freely for verification; `reserve_part_for_job` is a destructive write that
+needs the human's explicit confirmation of the exact job, part and quantity, and is never run unattended. The backend
+must be running (`mvn -f backend/pom.xml spring-boot:run`). Do not store tool output in long-term memory.
+
 ## Tool-specific adapters
 
 - **Claude Code:** `.claude/agents/` contains native Claude subagents; `.claude/skills/`
