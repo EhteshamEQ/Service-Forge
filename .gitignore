@@ -24,3 +24,5 @@ pipeline/**/.pipeline-state.json.*.tmp
 
 # Local assignment/task notes (kept out of commits)
 /tasks/
+
+AI Native/
