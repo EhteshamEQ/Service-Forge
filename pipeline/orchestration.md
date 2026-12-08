@@ -11,6 +11,65 @@ without being named for a course module, assignment, or individual feature.
 The intent starts the workflow; it does not authorize skipping requirements, design, or human
 approval gates.
 
+## Durable feature-run state
+
+The stage descriptions below are the human-readable workflow contract. `pipeline/stages.json`
+is the machine-readable registry of stage IDs, owners, participants, dependencies, and approval
+requirements. Keep the two in sync; the state implementation loads stage definitions from JSON
+instead of hard-coding the current stage list.
+
+Each feature run has a durable `pipeline-state.json` in its feature workspace. The file is the
+checkpoint for that workflow execution: it records the feature/run IDs, stage progress,
+artifact references, concise handoffs, errors, blockers, and human requests/responses/approvals.
+It is not the SQLite long-term memory store. Do not copy raw conversations, logs, secrets, or
+full stage outputs into it, and do not inject the full JSON document into model context.
+
+From the repository root, initialize a run once its feature spec and workspace are approved:
+Use the configured project interpreter below (or substitute your environment's Python executable):
+
+```powershell
+.\.venv\Scripts\python.exe pipeline/state.py init `
+  --feature-id feature-3-example `
+  --spec-path pipeline/features/feature-3-example.md `
+  --workspace pipeline/features/feature-3-example
+```
+
+Check a feature's state at any time:
+
+```powershell
+.\.venv\Scripts\python.exe pipeline/state.py status --feature-id feature-3-example
+```
+
+The status command reports the active stage, overall status, pending human action, blocker, or
+latest failure. If multiple state files match a feature, specify `--run-id` or `--workspace`;
+never pick a run silently. Starting an existing feature again requires explicitly archiving its
+prior state rather than overwriting it.
+
+Start a stage only when all dependencies are completed, then persist its result and artifact
+paths. A gated stage becomes `waiting_for_human`; the CLI reports the action ID needed to record
+the decision:
+
+```powershell
+.\.venv\Scripts\python.exe pipeline/state.py start-stage --feature-id feature-3-example --stage-id requirements
+.\.venv\Scripts\python.exe pipeline/state.py complete-stage --feature-id feature-3-example --stage-id requirements `
+  --summary "Requirements are ready for review." `
+  --output-artifact pipeline/features/feature-3-example.md
+.\.venv\Scripts\python.exe pipeline/state.py respond-human --feature-id feature-3-example `
+  --action-id <action-id> --response "Approved by the human reviewer." --decision approved
+```
+
+If work needs a human answer rather than approval, use `request-human`, wait, and record the
+response with `respond-human`. The run remains paused until that response is recorded. Missing
+prerequisites are recorded as `blocked`; stage execution errors are recorded as `failed` with a
+safe summary and retryability. Downstream stages cannot run while blocked or failed. Retry only
+after an explicit resolution using `retry-stage`. Never treat an error, missing response, or
+timeout as approval.
+
+State writes validate the schema and legal transition, serialize concurrent updates, and use an
+atomic replacement. Malformed or unsupported state fails closed and is left unchanged for
+recovery; do not overwrite or hand-edit it to bypass the validation error. Long-term memory
+retrieval continues to obey the separate 500-token memory-context ceiling.
+
 ## Stage registry
 
 Run the stages in dependency order. A stage may be extended or inserted when a new workflow

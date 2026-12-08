@@ -13,6 +13,8 @@ __pycache__/
 *.py[cod]
 memory_pipeline/*.sqlite3-wal
 memory_pipeline/*.sqlite3-shm
+pipeline/**/.pipeline-state.json.lock
+pipeline/**/.pipeline-state.json.*.tmp
 
 # OS/editor
 .DS_Store
