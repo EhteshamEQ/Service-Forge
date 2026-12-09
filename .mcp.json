@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "serviceforge-dispatch": {
+      "command": "./.venv/Scripts/python.exe",
+      "args": ["-m", "serviceforge_dispatch_mcp"],
+      "env": {
+        "PYTHONPATH": "tools/serviceforge_dispatch_mcp",
+        "SERVICEFORGE_BASE_URL": "http://localhost:8080"
+      }
+    }
+  }
+}
