@@ -1,5 +1,6 @@
 package com.serviceforge;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
@@ -14,13 +15,15 @@ public class ServiceForgeApplication {
     }
 
     @Bean
-    public WebMvcConfigurer corsConfigurer() {
+    public WebMvcConfigurer corsConfigurer(
+            @Value("${serviceforge.cors.allowed-origin:http://localhost:4200}") String allowedOrigin) {
         return new WebMvcConfigurer() {
             @Override
             public void addCorsMappings(CorsRegistry registry) {
+                // Only GET and POST exist on any endpoint (Feature 1 and Feature 2), so only they are allowed.
                 registry.addMapping("/api/**")
-                        .allowedOrigins("http://localhost:4200")
-                        .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS");
+                        .allowedOrigins(allowedOrigin)
+                        .allowedMethods("GET", "POST", "OPTIONS");
             }
         };
     }

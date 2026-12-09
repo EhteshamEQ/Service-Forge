@@ -7,6 +7,24 @@ frontend/node_modules/
 frontend/dist/
 frontend/.angular/
 
+# Python memory pipeline
+.venv/
+__pycache__/
+*.py[cod]
+memory_pipeline/*.sqlite3-wal
+memory_pipeline/*.sqlite3-shm
+pipeline/**/.pipeline-state.json.lock
+pipeline/**/.pipeline-state.json.*.tmp
+
 # OS/editor
 .DS_Store
 *.log
+
+.vscode/
+
+# Local assignment/task notes (kept out of commits)
+/tasks/
+
+AI Native/
+# Local secrets-hook audit trail (rule ids and paths only)
+.claude/hooks/secrets-audit.jsonl

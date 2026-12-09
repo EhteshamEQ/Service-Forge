@@ -1,0 +1,11 @@
+{
+  "verdict": "clean",
+  "checks": [
+    "counts",
+    "line-refs",
+    "stage-list",
+    "acceptances",
+    "source-counts"
+  ],
+  "findings": []
+}

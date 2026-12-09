@@ -1,0 +1,496 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://serviceforge.local/schemas/pipeline-state.schema.json",
+  "title": "ServiceForge feature pipeline checkpoint",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "revision",
+    "runId",
+    "featureId",
+    "specPath",
+    "workspacePath",
+    "status",
+    "activeStageId",
+    "blockedReason",
+    "pendingHumanAction",
+    "lastError",
+    "stages",
+    "handoffs",
+    "events",
+    "humanResponses",
+    "createdAt",
+    "updatedAt"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "runId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "featureId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "specPath": {
+      "type": "string",
+      "minLength": 1
+    },
+    "workspacePath": {
+      "type": "string",
+      "pattern": "^pipeline/"
+    },
+    "status": {
+      "$ref": "#/$defs/status"
+    },
+    "activeStageId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "blockedReason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "pendingHumanAction": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/humanAction"
+        }
+      ]
+    },
+    "lastError": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/error"
+        }
+      ]
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/stage"
+      }
+    },
+    "handoffs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/handoff"
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    },
+    "humanResponses": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/humanResponse"
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "status": {
+      "enum": [
+        "pending",
+        "in_progress",
+        "waiting_for_human",
+        "blocked",
+        "failed",
+        "completed"
+      ]
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "code",
+        "message",
+        "retryable",
+        "recordedAt"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "humanAction": {
+      "type": "object",
+      "required": [
+        "actionId",
+        "type",
+        "stageId",
+        "question",
+        "context",
+        "requestedAt"
+      ],
+      "properties": {
+        "actionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "enum": [
+            "input",
+            "decision",
+            "approval"
+          ]
+        },
+        "stageId": {
+          "type": "string"
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "context": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "requestedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "stage": {
+      "type": "object",
+      "required": [
+        "id",
+        "owner",
+        "participants",
+        "dependsOn",
+        "approvalRequired",
+        "status",
+        "approvalStatus",
+        "approvalEvidence",
+        "approvalRecordedAt",
+        "summary",
+        "inputArtifacts",
+        "outputArtifacts",
+        "attempts",
+        "reviewRound",
+        "blockedReason",
+        "error"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "participants": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "approvalRequired": {
+          "type": "boolean"
+        },
+        "status": {
+          "$ref": "#/$defs/status"
+        },
+        "approvalStatus": {
+          "enum": [
+            "not_required",
+            "pending",
+            "approved",
+            "rejected"
+          ]
+        },
+        "approvalEvidence": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "approvalRecordedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "summary": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "inputArtifacts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "outputArtifacts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "attempts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/attempt"
+          }
+        },
+        "reviewRound": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxReviewRounds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "blockedReason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "error": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/error"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "attempt": {
+      "type": "object",
+      "required": [
+        "number",
+        "status",
+        "startedAt",
+        "finishedAt",
+        "error"
+      ],
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "enum": [
+            "in_progress",
+            "completed",
+            "blocked",
+            "failed"
+          ]
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "finishedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "error": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/error"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "handoff": {
+      "type": "object",
+      "required": [
+        "fromStageId",
+        "toStageId",
+        "owner",
+        "status",
+        "inputArtifacts",
+        "summary",
+        "createdAt"
+      ],
+      "properties": {
+        "fromStageId": {
+          "type": "string"
+        },
+        "toStageId": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "string"
+        },
+        "status": {
+          "const": "ready"
+        },
+        "inputArtifacts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "summary": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "event": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "type",
+        "stageId",
+        "summary",
+        "createdAt"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stageId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "humanResponse": {
+      "type": "object",
+      "required": [
+        "actionId",
+        "stageId",
+        "actionType",
+        "response",
+        "decision",
+        "responder",
+        "recordedAt"
+      ],
+      "properties": {
+        "actionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "stageId": {
+          "type": "string"
+        },
+        "actionType": {
+          "enum": [
+            "input",
+            "decision",
+            "approval"
+          ]
+        },
+        "response": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "decision": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "approved",
+            "rejected",
+            null
+          ]
+        },
+        "responder": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
