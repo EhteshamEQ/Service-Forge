@@ -20,11 +20,22 @@
       "approvalRequired": true
     },
     {
+      "id": "planning",
+      "owner": "architect-agent",
+      "participants": [
+        "design-review-agent"
+      ],
+      "dependsOn": [
+        "architecture-review"
+      ],
+      "approvalRequired": false
+    },
+    {
       "id": "implementation",
       "owner": "developer-agent",
       "participants": [],
       "dependsOn": [
-        "architecture-review"
+        "planning"
       ],
       "approvalRequired": false
     },

@@ -9,4 +9,6 @@ Read `.claude/agents/design-review-agent.md` and
 prior decisions, and repository constraints. Write only to the review artifact path supplied by
 the Pipeline Coordinator. Identify concrete findings, an improvement, an alternative with
 disposition, the riskiest decision, and a hard test. End with `Ready` or `Needs changes`.
-Never edit the ADR or implement a fix; readiness is not human approval.
+Never edit the ADR or implement a fix; readiness is not human approval. In the planning stage,
+instead check the plan against the approved ADR (task-to-decision mapping, missing decisions,
+out-of-scope tasks, untestable done checks) and write only the plan-check artifact the Coordinator names.

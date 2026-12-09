@@ -117,14 +117,25 @@ capability is added; retain its input, owner, output, completion check, and appr
   `request-human` instead.
 - **Gate:** `Ready` is a recommendation. A human must approve the design before implementation.
 
+### Planning
+
+- **Owner:** `architect-agent`, after the human has approved the design. It derives the plan; the developer never writes its own.
+- **Independent check:** `design-review-agent` verifies the plan against the approved ADR and writes a short plan-check artifact next to the review; it does not edit the plan.
+- **Input:** the approved ADR and the approved spec only. Deriving the plan from the *approved* ADR (not alongside it) is deliberate: a plan drafted next to the ADR goes stale when the review
+  changes the ADR, as happened in Feature 2.
+- **Output:** `implementation-plan.md` in the feature workspace. One row per task: task id, owner, depends on, output, estimate, done check.
+- **Completion check:** every plan task traces to an approved ADR decision, no approved decision is missing from the plan, and nothing outside the spec's scope appears. There is no extra human gate;
+  the human approved the design this plan is derived from.
+
 ### Implementation
 
 - **Owner:** `developer-agent` (`.claude/agents/developer-agent.md`)
 - **Skills:** `.claude/skills/build-code-skill/SKILL.md` and, for data-model changes,
   `.claude/skills/migration-safety-skill/SKILL.md`
-- **Inputs:** approved spec, approved design, and applicable decisions/rules
-- **Output:** implementation and an updated spec artifact list
-- **Completion check:** implementation satisfies the spec without expanding scope.
+- **Inputs:** approved spec, approved ADR and review, the implementation plan task(s) named by the Coordinator, and applicable decisions/rules
+- **Output:** implementation, an updated spec artifact list, and a report with a **traceability table** (each new or changed public class and method mapped to an ADR line or plan task) and a
+  **FLAGS** list for anything the design was silent on. The developer stops and flags instead of inventing. Later reviewers (C2 design alignment) read this table.
+- **Completion check:** implementation satisfies the spec and plan without expanding scope, every element traces, and all flags are surfaced to the human.
 
 ### Verification
 

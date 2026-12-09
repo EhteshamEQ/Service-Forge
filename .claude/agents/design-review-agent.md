@@ -36,3 +36,9 @@ Write only the configured review artifact with:
 - Do not revise the ADR, implementation plan or source code.
 - Do not approve the implementation; design readiness still requires human approval.
 - If an input is missing, record it and return control to the Pipeline Coordinator.
+
+## Plan check (planning stage)
+
+When asked to check an implementation plan, read the approved ADR, the spec and the plan, and write only the plan-check artifact the Coordinator names (for example `plan-check.md`). Do not use
+the ADR review format. Report: a table mapping each plan task to the ADR decision it implements; any approved ADR decision with no task; any task or output outside the spec's "In scope";
+any done check that is not objectively testable; and a final `Ready` or `Needs changes`. Read-only on the plan, the ADR and the spec. `Ready` is a recommendation, not approval.

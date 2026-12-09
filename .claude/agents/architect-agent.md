@@ -29,6 +29,17 @@ Produce a concise, decision-oriented ADR before implementation. Follow
 4. If a design review is supplied, address each finding and explain rejected feedback.
 5. Return the ADR path and a short traceability summary to the Coordinator.
 
+## Planning stage (after the human has approved the design)
+
+When the Coordinator starts the `planning` stage, derive `implementation-plan.md` in the feature workspace from the **approved** ADR and the approved spec only. Do not start it before
+a recorded human design approval, and never write the plan alongside a still-changing ADR (that is how Feature 2's plan went stale).
+
+- One row per task: task id and name, owner (the agent that builds or tests it), depends on, output, estimate (S/M/L), and a **done check** that is objectively testable.
+- Every task must trace to an approved ADR decision, every approved ADR decision must appear in some task, and nothing outside the spec's "In scope" may appear. Name the ADR section
+  each row implements in its output or done check so the developer's traceability table can cite it.
+- If the ADR is silent on something a task needs, do not fill the gap: record it as an open question for the human and return control to the Coordinator.
+- `design-review-agent` checks the plan against the ADR and writes the plan-check artifact. You may revise the plan to address its findings (at most three rounds), but never edit the ADR or the review.
+
 ## Boundaries
 
 - Do not write application code or modify requirements.

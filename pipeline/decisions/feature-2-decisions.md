@@ -48,3 +48,13 @@ Source of truth: `pipeline/feature2/security-design.md` (three design-review rou
 
 ## Feature 1 dependency
 The 45-minute travel buffer (`pipeline/decisions/feature-1-decisions.md`) is unchanged.
+
+## Decision: pipeline hardening after B4 (developer role, planning stage)
+- **Implementation stage hardened in place.** `developer-agent` now names its exact inputs, an allow-listed command set, a refusal list, and a checkable zero-deviation rule: its report must contain
+  a traceability table (each new or changed public class and method mapped to an ADR line or plan task) and a FLAGS list; where the design is silent it stops and flags instead of inventing.
+  The command allow-list is an instruction audited by the final `git status`, not a harness-enforced permission. No second implementer agent was added: `stages.json` has one owner per stage.
+- **New `planning` stage.** `architect-agent` derives `implementation-plan.md` from the *approved* ADR (after the human design gate), `design-review-agent` checks it against the ADR (`plan-check.md`),
+  and `implementation` now depends on `planning`. Reason: Feature 2's plan was drafted next to the ADR and went stale when the review changed the ADR; the plan previously had no owner.
+- **Deferred:** the standalone implementer-agent home task (`home_task_implementation_agent.md`: sandbox run, transcripts, deviation audit). It is referenced by no later session; revisit if the mentor requires it.
+- **Open item for the human:** ADR line 41 lists the reserve checks as "find the part, find the job status", while shipped `PartsReservationService.reserve` looks up the job first. They differ only when both
+  ids are unknown (which 404 message wins). Either the ADR line or the code should be aligned; changing an approved ADR needs human approval, so neither was edited.

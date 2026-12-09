@@ -245,6 +245,8 @@ Declined: nothing outright. The one narrowing is the test scope in F1 described 
 `partId` is 404, missing/`null` is 400 (items 4-5, tests); (3) `bookJob` threads catch and discard
 exceptions; concurrent-release status assertion tied to Open question 3 default (tests).
 
-**Stale downstream artifacts:** `pipeline/feature2/implementation-plan.md` still carries the request ID
-(T-01), idempotent release wording (T-02), and a critic task (T-04). It was not edited here and needs
-revision by the Coordinator after this ADR is approved.
+**Downstream artifacts (update, 2026-12-09):** the earlier note here said `implementation-plan.md` still
+carried the request ID (T-01), idempotent release wording (T-02) and a critic task. That is resolved: the plan was
+revised after this ADR was approved and now matches it (no request ID, no critic task). To stop this recurring,
+the pipeline now derives the plan in a separate `planning` stage after the design is approved (see
+`pipeline/orchestration.md`).
