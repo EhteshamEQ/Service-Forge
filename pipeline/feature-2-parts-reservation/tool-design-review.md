@@ -1,6 +1,6 @@
 # Design Review - ServiceForge Dispatcher MCP tool design (B3)
 
-**Reviewer:** design-review-agent (independent; reviewed `pipeline/feature2/tool-design.md` against backend sources, Feature 1/2 decision logs)
+**Reviewer:** design-review-agent (independent; reviewed `pipeline/feature-2-parts-reservation/tool-design.md` against backend sources, Feature 1/2 decision logs)
 
 ## Decision
 **Approve:** The design has every B3 element: a tool/prompt/resource table with reasons (s3), typed inputs and outputs per tool (s4), a "must NOT do" list (s8), integration point (s10), a misuse scenario (s11) and testable 400/404/409. Exactly 3 tools, only one write, no `mode`, stdio only, no key, 5 s timeout. The 45-minute buffer is read from the backend, not copied, which respects the Feature 1 decision. Reserve 409 texts match `PartsReservationService` character for character. Reserve never retrying fits the "no idempotency key" decision. The numeric `partId` and no-skills substitutions are internally consistent (s12).

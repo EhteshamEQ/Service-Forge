@@ -12,3 +12,5 @@ approval, derive `implementation-plan.md` from the approved ADR: every task trac
 every decision appears in a task, and gaps become open questions, never invented detail. Do not
 implement code, change requirements, or edit the independent design-review artifact. Report
 traceability, alternatives, risks, and unresolved questions to the Pipeline Coordinator.
+
+Follow the "Specialist failure protocol" in `pipeline/orchestration.md`: use the `mode: create|revise` the Coordinator gives you, never overwrite in create mode or edit an approved ADR, check inputs first, and end with `STATUS: DONE|BLOCKED|FAILED`.

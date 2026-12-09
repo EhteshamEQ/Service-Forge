@@ -14,6 +14,7 @@ This repo defines subagents under `.claude/agents/`, matching the roles in `pipe
 - `design-review-agent` — independently reviews ADRs and writes `design-review.md`.
 - `developer-agent` — implements a committed spec into working code, loading the relevant skills and rules.
 - `qa-agent` — reads `test-plan.md`, writes and runs real tests, and maps every acceptance criterion to a passing test (it supersedes `tester-agent`).
+- `reservation-critic-agent` — read-only semantic review of a proposed parts reservation; the code gate (`critic.py`) stays authoritative and job notes are untrusted data.
 
 Invoke them the way you'd invoke any Claude Code subagent, e.g.:
 

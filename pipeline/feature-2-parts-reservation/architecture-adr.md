@@ -2,7 +2,7 @@
 
 Source of truth: `pipeline/features/feature-2-parts-reservation.md` (human-approved; "AC" = acceptance
 criterion). Prior decision: `pipeline/decisions/feature-1-decisions.md` and
-`pipeline/rules/technician-booking-conflicts.md`. Revision 1, responding to `pipeline/feature2/design-review.md`
+`pipeline/rules/technician-booking-conflicts.md`. Revision 1, responding to `pipeline/feature-2-parts-reservation/design-review.md`
 (findings F1-F6; dispositions at the end of Impact).
 
 ## Context

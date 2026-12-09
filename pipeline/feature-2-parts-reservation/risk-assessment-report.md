@@ -1,7 +1,7 @@
 # Risk assessment report — reserve_part_for_job behind the reservation critic (Session B4)
 
 **Assessed:** `reserve_part_for_job` in `tools/serviceforge_dispatch_mcp` (branch `kata-b4`), the only write an AI dispatcher agent can make, with the B4 guardrails.
-**Basis:** `pipeline/feature2/security-design.md` (3 independent review rounds, Ready), `pipeline/rules/job-notes-injection-guardrail.md`,
+**Basis:** `pipeline/feature-2-parts-reservation/security-design.md` (3 independent review rounds, Ready), `pipeline/rules/job-notes-injection-guardrail.md`,
 `.claude/agents/reservation-critic-agent.md`, and the measured test results below. **Scoring:** likelihood 1-5 x impact 1-5 (>= 12 high, 6-11 medium, <= 5 low),
 rated for **production use**; the mock/training environment is noted where it differs.
 
@@ -96,6 +96,6 @@ What would change this verdict: failing G10, any G-item regressing, or evidence 
 
 - Tests: `cd tools/serviceforge_dispatch_mcp && ../../.venv/Scripts/python.exe -m unittest discover -s tests -t .` (91), `mvn -f backend/pom.xml clean test` (71),
   `./.venv/Scripts/python.exe -m unittest pipeline.tests.test_state memory_pipeline.tests.test_memory_pipeline` (28).
-- Cost: `./.venv/Scripts/python.exe pipeline/feature2/token_cost_estimate.py` (exit 0 only if the ceiling assertions hold).
+- Cost: `./.venv/Scripts/python.exe pipeline/shared/token_cost_estimate.py` (exit 0 only if the ceiling assertions hold).
 - Mutation check: replacing the per-job lock with a no-op makes both concurrency tests fail (2 writes land instead of 1).
-- Design trail: `pipeline/feature2/security-design.md` sections 12-13 and `security-design-review.md` (rounds 1 to 3).
+- Design trail: `pipeline/feature-2-parts-reservation/security-design.md` sections 12-13 and `security-design-review.md` (rounds 1 to 3).

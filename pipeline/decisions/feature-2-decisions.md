@@ -1,8 +1,8 @@
 # Feature 2 — Decision Log
 
 Decisions made while building Feature 2 (Parts Reservation) that later features may need to
-retrieve. Source of truth: `pipeline/feature2/architecture-adr.md`. Approved by a human at the
-design gate; verified by `pipeline/feature2/verification-report.md`.
+retrieve. Source of truth: `pipeline/feature-2-parts-reservation/architecture-adr.md`. Approved by a human at the
+design gate; verified by `pipeline/feature-2-parts-reservation/verification-report.md`.
 
 ## Decision: available quantity is derived, not stored
 Available = on-hand minus ACTIVE reservation quantities, computed on every read. Release only
@@ -24,7 +24,7 @@ persistent deployment needs a new decision.
   `findJobStatus`.
 
 ## Decision: dispatcher MCP tool boundary (Session B3)
-Source of truth: `pipeline/feature2/tool-design.md` (three design-review rounds, Ready), contract in
+Source of truth: `pipeline/feature-2-parts-reservation/tool-design.md` (three design-review rounds, Ready), contract in
 `tools/parts-stock-tool.md`, code in `tools/serviceforge_dispatch_mcp/`.
 - The MCP server is a client of the backend: three tools (two reads, one write), two read-only resources, one prompt,
   stdio only. It never recomputes the 45-minute buffer; the backend does, via the additive read endpoint
@@ -36,8 +36,8 @@ Source of truth: `pipeline/feature2/tool-design.md` (three design-review rounds,
   The host must prompt the human before calling it. Per-reservation judgment and any global quota belong to B4.
 
 ## Decision: reservation critic and guardrails for the MCP write (Session B4)
-Source of truth: `pipeline/feature2/security-design.md` (three design-review rounds, Ready), rule `pipeline/rules/job-notes-injection-guardrail.md`, risk and go/no-go
-`pipeline/feature2/risk-assessment-report.md`, code `tools/serviceforge_dispatch_mcp/.../critic.py`.
+Source of truth: `pipeline/feature-2-parts-reservation/security-design.md` (three design-review rounds, Ready), rule `pipeline/rules/job-notes-injection-guardrail.md`, risk and go/no-go
+`pipeline/feature-2-parts-reservation/risk-assessment-report.md`, code `tools/serviceforge_dispatch_mcp/.../critic.py`.
 - Job notes enter only through an optional `jobNotes` argument (no backend notes field exists). They are screened best-effort (INJ-01..06) and deterministically for length and hidden
   characters (INJ-07), never echoed, stored, logged or sent to the backend. Omission is a known bypass; production must store notes on the job and read them server-side.
 - The critic is deterministic and fail-closed: it re-reads the job's reservations (one GET) and blocks duplicates (DUP-01) and per-job overflow (CAP-01, default 5 units) under an
@@ -60,9 +60,15 @@ The 45-minute travel buffer (`pipeline/decisions/feature-1-decisions.md`) is unc
   ids are unknown (which 404 message wins). Either the ADR line or the code should be aligned; changing an approved ADR needs human approval, so neither was edited.
 
 ## Decision: verification layer proven and optimized (Session C1)
-- **`qa-agent` owns the verification stage** (`stages.json`); `tester-agent` is a tombstone pointing to it. It writes tests only for the gaps in `pipeline/feature2/test-plan.md`, runs the suites, and reports every criterion against a
+- **`qa-agent` owns the verification stage** (`stages.json`); `tester-agent` is a tombstone pointing to it. It writes tests only for the gaps in `pipeline/feature-2-parts-reservation/test-plan.md`, runs the suites, and reports every criterion against a
   passing test with verbatim output (`validation-results.md`). Tests added: 32 Java (service-level unit layer, Feature 1 isolation, JSON contract) and 4 Python (chained flow with the injection bypass). Totals: backend 103, MCP 95, pipeline and memory 28.
 - **Rules load just in time:** every rule starts with an `Applies to:` line and agents load only matching rules. The spec template has one source (`spec-generation-skill`). Evidence and the six rejected candidates are in `optimization-report.md`.
 - **Automatic run:** `.github/workflows/c1-verify.yml` runs all suites on push and pull request (parsed, not yet run). No `PostToolUse` hook was added (decision: no local settings change).
-- **Open items for the human:** the Coordinator's `Agent(...)` allow-list in `.claude/agents/pipeline-coordinator.md` still names `tester-agent`, so it cannot dispatch `qa-agent` until `qa-agent` replaces it; the ADR-versus-code check-order item from the pipeline-hardening
-  decision above; the B4 live smoke (gate G10).
+- **Open items for the human:** the ADR-versus-code check-order item from the pipeline-hardening decision above; the B4 live smoke (gate G10).
+
+## Decision: Coordinator can dispatch `qa-agent` (post-C1 fix)
+- **Coordinator allow-list fixed.** `.claude/agents/pipeline-coordinator.md` now lists `qa-agent` (replacing `tester-agent`) and `reservation-critic-agent`, whose spec already says the Coordinator supplies its packet. Agent definitions load at session start, so a fresh `claude --agent pipeline-coordinator` session is needed.
+- **`qa-agent` generalised.** It takes the spec path, workspace and criteria from the Coordinator's task prompt, drafts `<workspace>/test-plan.md` when none exists (flagged for a human), and writes `<workspace>/validation-results.md`, which the Verification stage lists as its output.
+  Before this, no stage produced `test-plan.md`, and the agent's write scope contradicted its stage output.
+- **Left as is:** Feature 2's `pipeline-state.json` (completed run; still shows `tester-agent` and no `planning` stage, and the state CLI forbids hand edits); cosmetic `tester` wording in old tests and `test_state.py`.
+- **Still instruction-only:** `qa-agent` and `developer-agent` write scopes and command allow-lists are not harness-enforced. C2's `PreToolUse` hook is the place to enforce them.

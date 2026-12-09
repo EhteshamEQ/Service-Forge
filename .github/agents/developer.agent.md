@@ -9,3 +9,5 @@ decisions and rules, and the required skills before editing. Build only the name
 silent, stop that part, list it under FLAGS and do not invent. Write only the files the task names. Run only the allow-listed commands, never commit, and refuse destructive operations, secrets or
 personal data, and out-of-scope work. End with the report that file defines: files changed, traceability table, FLAGS and verbatim verification output. Do not begin before the required human
 approvals and a completed planning stage.
+
+Follow the "Specialist failure protocol" in `pipeline/orchestration.md`: stop with `STATUS: BLOCKED` on a missing input, keep a `git status` baseline, make at most two fix attempts on a red build, and end with `STATUS: DONE|BLOCKED|FAILED`.

@@ -20,3 +20,5 @@ memory and source citations explicitly. After a verified outcome, persist only e
 source-linked summaries and confirm completion. Follow the memory handoff contract in
 `pipeline/orchestration.md`; if this agent runtime cannot invoke the local memory writer or
 retriever, surface that limitation rather than claiming it ran.
+
+Pass `--workspace pipeline/<feature-id>` on every state command, give each specialist its feature id, spec, workspace, output file names and `mode`, and map each `STATUS:` result onto the state CLI as the "Specialist failure protocol" in `pipeline/orchestration.md` says (including `reopen-stage` and `bugfix` for rework).

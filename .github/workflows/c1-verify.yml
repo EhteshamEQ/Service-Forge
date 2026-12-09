@@ -33,7 +33,7 @@ jobs:
       - name: MCP server tests (tools, resources, critic, guardrails)
         working-directory: tools/serviceforge_dispatch_mcp
         run: python -m unittest discover -s tests -t .
-      - name: Pipeline state and memory tests
-        run: python -m unittest pipeline.tests.test_state memory_pipeline.tests.test_memory_pipeline
+      - name: Pipeline state, registry consistency and memory tests
+        run: python -m unittest pipeline.tests.test_state pipeline.tests.test_registry_consistency memory_pipeline.tests.test_memory_pipeline
       - name: Token-ceiling assertions (exits non-zero if the design's ceilings stop holding)
-        run: python pipeline/feature2/token_cost_estimate.py
+        run: python pipeline/shared/token_cost_estimate.py

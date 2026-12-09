@@ -1,5 +1,5 @@
 """Token/cost estimate for one ServiceForge dispatch (Session B4). ~4 chars/token is a planning heuristic, not billing.
-Run: python pipeline/feature2/token_cost_estimate.py   (exact figures; asserts the ceiling outcomes the design relies on)"""
+Run: python pipeline/shared/token_cost_estimate.py   (exact figures; asserts the ceiling outcomes the design relies on)"""
 CPT = 4                                  # characters per token
 SYSTEM, PROMPT = 232, 1172               # server instructions, prep-job-dispatch prompt (measured after the B4 build)
 TOOLS = 4598                             # 3 tool schemas+descriptions incl. jobNotes/notesScreened (measured after the B4 build)

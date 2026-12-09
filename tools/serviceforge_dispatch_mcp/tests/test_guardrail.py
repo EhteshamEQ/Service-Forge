@@ -1,5 +1,5 @@
 """B4: the reservation critic and structural guardrails exercised through the real MCP server against a stub backend.
-Obligations come from pipeline/feature2/security-design.md section 7.1."""
+Obligations come from pipeline/feature-2-parts-reservation/security-design.md section 7.1."""
 
 import asyncio
 import json

@@ -49,7 +49,7 @@ class PipelineStateTests(unittest.TestCase):
                 "approvalRequired": True,
             },
         ]
-        self.workspace = Path("pipeline") / "features" / "feature-alpha"
+        self.workspace = Path("pipeline") / "feature-alpha"
         self.state_path = self.store.initialize(
             "feature-alpha", self.spec_path, self.workspace, self.stages
         )
@@ -185,10 +185,12 @@ class PipelineStateTests(unittest.TestCase):
 
     def test_human_input_pauses_then_resumes_after_recording_response(self) -> None:
         single_stage_store = state.PipelineStateStore(self.root)
+        input_spec = self.root / "pipeline" / "features" / "feature-input.md"
+        input_spec.write_text("# Feature Input\n", encoding="utf-8")
         path = single_stage_store.initialize(
             "feature-input",
-            self.spec_path,
-            Path("pipeline") / "features" / "feature-input",
+            input_spec,
+            Path("pipeline") / "feature-input",
             [
                 {
                     "id": "analysis",
@@ -350,15 +352,18 @@ class PipelineStateTests(unittest.TestCase):
         self.assertEqual(1, stored["revision"])
 
     def test_feature_lookup_requires_run_id_when_multiple_workspaces_match(self) -> None:
-        other_workspace = Path("pipeline") / "archive" / "feature-alpha"
-        other_path = self.store.initialize(
-            "feature-alpha", self.spec_path, other_workspace, self.stages
-        )
+        other_workspace = self.root / "pipeline" / "feature-alpha-copy"
+        other_workspace.mkdir()
+        copied = json.loads(self.state_path.read_text(encoding="utf-8"))
+        copied["runId"] = "11111111-1111-4111-8111-111111111111"
+        copied["workspacePath"] = "pipeline/feature-alpha-copy"
+        other_path = other_workspace / state.STATE_FILENAME
+        other_path.write_text(json.dumps(copied), encoding="utf-8")
         with self.assertRaisesRegex(state.PipelineStateError, "multiple runs"):
             self.store.find("feature-alpha")
         run_id = self.store.load(other_path)["runId"]
         found_path, found = self.store.find("feature-alpha", run_id=run_id)
-        self.assertEqual(other_path, found_path)
+        self.assertEqual(other_path.resolve(), found_path.resolve())
         self.assertEqual(run_id, found["runId"])
 
     def test_stage_registry_rejects_cycles_and_unknown_dependencies(self) -> None:
@@ -390,6 +395,158 @@ class PipelineStateTests(unittest.TestCase):
                 "Invalid output path.",
                 [str(self.root.parent / "outside.md")],
             )
+
+    def _run_stage(self, stage_id: str, artifact: str | None = None) -> None:
+        self.store.start_stage(self.state_path, stage_id)
+        outputs = [artifact] if artifact else []
+        done = self.store.complete_stage(self.state_path, stage_id, f"{stage_id} done.", outputs)
+        if done["pendingHumanAction"] is not None:
+            self.store.respond_human(
+                self.state_path,
+                done["pendingHumanAction"]["actionId"],
+                "Approved by the human reviewer.",
+                decision="approved",
+            )
+
+    def _run_all_stages(self, workspace_artifact: str | None = None) -> None:
+        for stage_id in ("requirements", "design", "implementation", "verification"):
+            self._run_stage(stage_id, workspace_artifact if stage_id == "design" else None)
+
+    def test_workspace_must_be_one_level_named_for_the_feature_and_not_reserved(self) -> None:
+        for bad, message in (
+            (Path("pipeline") / "features" / "feature-beta", "exactly one level"),
+            (Path("pipeline") / "archive" / "feature-beta", "exactly one level"),
+            (Path("pipeline") / "shared", "reserved"),
+            (Path("pipeline") / "rules", "reserved"),
+            (Path("pipeline") / "feature-other", "must be pipeline/feature-beta"),
+        ):
+            with self.subTest(workspace=str(bad)):
+                spec = self.root / "pipeline" / "features" / "feature-beta.md"
+                spec.write_text("# Beta\n", encoding="utf-8")
+                with self.assertRaisesRegex(state.PipelineStateError, message):
+                    self.store.initialize("feature-beta", spec, bad, self.stages)
+        self.assertFalse((self.root / "pipeline" / "shared").exists())
+
+    def test_spec_must_be_a_feature_spec_named_for_the_feature(self) -> None:
+        other = self.root / "pipeline" / "features" / "feature-gamma.md"
+        other.write_text("# Gamma\n", encoding="utf-8")
+        with self.assertRaisesRegex(state.PipelineStateError, "must match the feature id"):
+            self.store.initialize("feature-beta", other, Path("pipeline") / "feature-beta", self.stages)
+        with self.assertRaisesRegex(state.PipelineStateError, "pipeline/features/<feature-id>.md"):
+            self.store.initialize(
+                "feature-beta",
+                self.root / "pipeline" / "notes" / "feature-beta.md",
+                Path("pipeline") / "feature-beta",
+                self.stages,
+            )
+
+    def test_spec_may_be_planned_but_the_first_stage_cannot_complete_without_it(self) -> None:
+        planned = self.root / "pipeline" / "features" / "feature-planned.md"
+        path = self.store.initialize(
+            "feature-planned", planned, Path("pipeline") / "feature-planned", self.stages
+        )
+        self.store.start_stage(path, "requirements")
+        before = path.read_text(encoding="utf-8")
+        with self.assertRaisesRegex(state.PipelineStateError, "specification exists"):
+            self.store.complete_stage(path, "requirements", "No spec was written.", [])
+        self.assertEqual(before, path.read_text(encoding="utf-8"))
+        planned.write_text("# Planned\n", encoding="utf-8")
+        waiting = self.store.complete_stage(path, "requirements", "Spec written.", [])
+        self.assertEqual("waiting_for_human", waiting["status"])
+
+    def test_reopen_resets_the_stage_and_everything_downstream_and_keeps_history(self) -> None:
+        self._run_all_stages(self._artifact("feature-alpha/adr.md"))
+        self.assertEqual("completed", self.store.load(self.state_path)["status"])
+
+        reopened = self.store.reopen_stage(self.state_path, "implementation", "QA found a defect.")
+
+        by_id = {stage["id"]: stage for stage in reopened["stages"]}
+        self.assertEqual("completed", by_id["requirements"]["status"])
+        self.assertEqual("completed", by_id["design"]["status"])
+        for stage_id in ("implementation", "verification"):
+            self.assertEqual("pending", by_id[stage_id]["status"])
+            self.assertEqual([], by_id[stage_id]["outputArtifacts"])
+            self.assertEqual(1, len(by_id[stage_id]["attempts"]), "history is kept")
+        self.assertEqual("pending", by_id["verification"]["approvalStatus"])
+        self.assertEqual("in_progress", reopened["status"])
+        self.assertIsNone(reopened["activeStageId"])
+        self.assertEqual("stage_reopened", reopened["events"][-1]["type"])
+        self.assertNotIn("implementation", [h["fromStageId"] for h in reopened["handoffs"]])
+        self.assertIn("design", [h["fromStageId"] for h in reopened["handoffs"]])
+
+        self.store.start_stage(self.state_path, "implementation")
+        again = self.store.load(self.state_path)
+        self.assertEqual(2, again["stages"][2]["attempts"][-1]["number"])
+
+    def test_reopen_is_refused_for_incomplete_stages_active_stages_and_pending_human_actions(self) -> None:
+        with self.assertRaisesRegex(state.PipelineStateError, "Only a completed stage"):
+            self.store.reopen_stage(self.state_path, "requirements", "Too early.")
+        self._run_stage("requirements")
+        self.store.start_stage(self.state_path, "design")
+        with self.assertRaisesRegex(state.PipelineStateError, "active"):
+            self.store.reopen_stage(self.state_path, "requirements", "Design is running.")
+        done = self.store.complete_stage(self.state_path, "design", "Design done.", [])
+        self.assertEqual("approval", done["pendingHumanAction"]["type"])
+        before = self.state_path.read_text(encoding="utf-8")
+        with self.assertRaisesRegex(state.PipelineStateError, "pending human action"):
+            self.store.reopen_stage(self.state_path, "requirements", "Waiting for approval.")
+        self.assertEqual(before, self.state_path.read_text(encoding="utf-8"))
+
+    def _legacy_run(self, feature_id: str) -> tuple[Path, str]:
+        """A finished first stage in a workspace whose recorded path is the old layout (pipeline/legacy-<id>)."""
+        spec = self.root / "pipeline" / "features" / f"{feature_id}.md"
+        spec.write_text("# Legacy feature\n", encoding="utf-8")
+        path = self.store.initialize(feature_id, spec, Path("pipeline") / feature_id, self.stages)
+        artifact = path.parent / "adr.md"
+        artifact.write_text("adr", encoding="utf-8")
+        self.store.start_stage(path, "requirements")
+        done = self.store.complete_stage(path, "requirements", "Spec ready.", [f"pipeline/{feature_id}/adr.md"])
+        self.store.respond_human(path, done["pendingHumanAction"]["actionId"], "Approved.", decision="approved")
+        legacy = f"pipeline/legacy-{feature_id}"
+        path.write_text(path.read_text(encoding="utf-8").replace(f"pipeline/{feature_id}", legacy), encoding="utf-8")
+        return path, legacy
+
+    def test_relocate_rewrites_workspace_and_artifact_paths_after_a_move(self) -> None:
+        path, legacy = self._legacy_run("feature-delta")
+        with self.assertRaisesRegex(state.PipelineStateError, "path does not match"):
+            self.store.load(path)
+
+        moved = self.store.relocate(legacy, "pipeline/feature-delta")
+
+        self.assertEqual(path, moved)
+        stored = self.store.load(moved)
+        self.assertEqual("pipeline/feature-delta", stored["workspacePath"])
+        self.assertEqual(["pipeline/feature-delta/adr.md"], stored["stages"][0]["outputArtifacts"])
+        self.assertEqual(["pipeline/feature-delta/adr.md"], stored["handoffs"][0]["inputArtifacts"])
+        self.assertEqual("workspace_relocated", stored["events"][-1]["type"])
+        self.assertEqual(self.store.find("feature-delta")[1]["runId"], stored["runId"])
+
+    def test_relocate_requires_the_workspace_to_be_named_for_the_feature(self) -> None:
+        import shutil
+
+        path, legacy = self._legacy_run("feature-zeta")
+        shutil.move(str(path.parent), str(self.root / "pipeline" / "wrong-name"))
+        before = (self.root / "pipeline" / "wrong-name" / state.STATE_FILENAME).read_text(encoding="utf-8")
+        with self.assertRaisesRegex(state.PipelineStateError, "must be pipeline/feature-zeta"):
+            self.store.relocate(legacy, "pipeline/wrong-name")
+        self.assertEqual(before, (self.root / "pipeline" / "wrong-name" / state.STATE_FILENAME).read_text(encoding="utf-8"))
+
+    def test_relocate_refuses_when_an_artifact_did_not_move(self) -> None:
+        import shutil
+
+        spec = self.root / "pipeline" / "features" / "feature-eps.md"
+        spec.write_text("# Eps\n", encoding="utf-8")
+        path = self.store.initialize("feature-eps", spec, Path("pipeline") / "feature-eps", self.stages)
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["workspacePath"] = "pipeline/old-eps"
+        data["stages"][0]["outputArtifacts"] = ["pipeline/old-eps/missing.md"]
+        shutil.rmtree(self.root / "pipeline" / "feature-eps")
+        (self.root / "pipeline" / "feature-eps").mkdir()
+        (self.root / "pipeline" / "feature-eps" / state.STATE_FILENAME).write_text(json.dumps(data), encoding="utf-8")
+        before = (self.root / "pipeline" / "feature-eps" / state.STATE_FILENAME).read_text(encoding="utf-8")
+        with self.assertRaisesRegex(state.PipelineStateError, "no longer exists"):
+            self.store.relocate("pipeline/old-eps", "pipeline/feature-eps")
+        self.assertEqual(before, (self.root / "pipeline" / "feature-eps" / state.STATE_FILENAME).read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

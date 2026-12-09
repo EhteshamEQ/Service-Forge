@@ -1,9 +1,9 @@
 # Security design — job-notes threat model, guardrails, reservation critic, token economics (Session B4)
 
 **Status:** Revision 3, **approved by the human and built** (design review round 3: Ready). Section 8-9 figures were re-measured on the built server and updated.
-**Branch:** `kata-b4`. **Wraps:** `reserve_part_for_job` from B3 (`tools/parts-stock-tool.md`, `pipeline/feature2/tool-design.md`).
+**Branch:** `kata-b4`. **Wraps:** `reserve_part_for_job` from B3 (`tools/parts-stock-tool.md`, `pipeline/feature-2-parts-reservation/tool-design.md`).
 **Companions (written after approval):** `pipeline/rules/job-notes-injection-guardrail.md`, `.claude/agents/reservation-critic-agent.md`,
-`pipeline/feature2/risk-assessment-report.md`. **Script:** `pipeline/feature2/token_cost_estimate.py`.
+`pipeline/feature-2-parts-reservation/risk-assessment-report.md`. **Script:** `pipeline/shared/token_cost_estimate.py`.
 
 ## 1. Scope and prior context
 
@@ -220,7 +220,7 @@ Input tokens fall 28.0% with summarising, but the summary costs $2.25/day of ext
 worst-case sizing** (brief at its cap, notes at 500 chars, three technicians, all at once). The soft ceiling is a warning, not a stop, and the B3 smoke-test brief was 354 bytes, so typical
 runs sit well below it; but any further prompt or schema growth needs the lean-metadata option or a trimmed prompt first, which is exactly what the script's assertion enforces.
 
-**C.5 Script:** `pipeline/feature2/token_cost_estimate.py` (39 lines, exact arithmetic, no rounding before totals) reproduces every figure above and **asserts** the ceiling outcomes (naive trips
+**C.5 Script:** `pipeline/shared/token_cost_estimate.py` (39 lines, exact arithmetic, no rounding before totals) reproduces every figure above and **asserts** the ceiling outcomes (naive trips
 the hard stop; summarised and lean stay within both ceilings) and exits non-zero if they ever stop holding. ~4 chars/token is a planning heuristic and the rates are placeholders; reconcile
 with the provider's real token counts before committing to a budget.
 

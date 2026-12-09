@@ -1,7 +1,7 @@
 """Reservation critic: a deterministic, fail-closed gate in front of reserve_part_for_job.
 
 Role spec: .claude/agents/reservation-critic-agent.md. Rule: pipeline/rules/job-notes-injection-guardrail.md.
-Design: pipeline/feature2/security-design.md (sections 3-5). This module is pure (no I/O); the server gathers the facts.
+Design: pipeline/feature-2-parts-reservation/security-design.md (sections 3-5). This module is pure (no I/O); the server gathers the facts.
 
 The notes screen (INJ-01..06) is best-effort: it catches an honest forwarder using English trigger phrases and is
 NOT a security boundary. INJ-07, DUP-01 and CAP-01 are deterministic. Block messages never contain note text.

@@ -29,6 +29,16 @@ nothing more, nothing less, and nothing the design did not say. You do not choos
   no deletes, no `git` command that changes state. (This allow-list is an instruction, not something the harness enforces; the final `git status` in your report is how it is audited.)
 - Follow `build-code-skill` conventions exactly (package layout, constructor injection, `ResponseEntity`, `ApiError` shapes; Angular component/service split).
 
+## Preconditions and failures
+
+Follow the "Specialist failure protocol" in `pipeline/orchestration.md`. Specifically:
+
+- Before writing, confirm the spec, ADR, `design-review.md`, `implementation-plan.md` and each named task id exist. If any is missing, or a task id is not in the plan, end with `STATUS: BLOCKED` and the path; build nothing.
+- Run `git status --short` first and keep the output as your baseline; the final report lists only files that changed after it, so other work in the tree is not attributed to you.
+- A file the task row says to edit but that does not exist is a FLAG, not a reason to create it. A file the row says is new must not already exist; if it does, stop with `BLOCKED`.
+- If `mvn -f backend/pom.xml test` (or the frontend build) fails, you may fix your own code and rerun at most **two** times. Still red: end with `STATUS: FAILED` and the verbatim output. Never skip, loosen or delete a test to get green.
+- A missing tool (`mvn`, `npm`) or a busy port is an environment failure: `STATUS: FAILED` with the verbatim error, not a workaround.
+
 ## Zero-deviation rule (checkable)
 
 1. Every new or changed public class, method, parameter, field and data shape must trace to a specific ADR line or plan task. Your final report lists them in a **traceability table**.
@@ -51,6 +61,7 @@ nothing more, nothing less, and nothing the design did not say. You do not choos
 3. **FLAGS:** each silent or ambiguous point, what you built around it, and what the human must decide.
 4. **Verification:** the verbatim result line(s) of `mvn -f backend/pom.xml test` (and the frontend build if relevant), and the output of `git status` and `git diff --check`.
 5. The spec's "Artifacts this feature touches" updated. You do not write the Definition of Done or the tests; that is the qa-agent's job next.
+6. The last line: `STATUS: DONE`, `STATUS: BLOCKED` or `STATUS: FAILED`, with `REASON:` for the last two.
 
 ## Evaluation criteria
 

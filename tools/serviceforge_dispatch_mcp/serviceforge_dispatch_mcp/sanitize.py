@@ -1,4 +1,4 @@
-"""Neutralises backend-originated text before it reaches the model (design: pipeline/feature2/security-design.md, section 6)."""
+"""Neutralises backend-originated text before it reaches the model (design: pipeline/feature-2-parts-reservation/security-design.md, section 6)."""
 
 import re
 import unicodedata

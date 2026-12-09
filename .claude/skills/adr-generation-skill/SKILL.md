@@ -59,10 +59,10 @@ external services, or other features unless the requirements explicitly include 
 
 ## Output
 
-Write the ADR to the feature-specific path supplied by the Pipeline Coordinator. The current
-Feature 2 exercise uses `pipeline/feature2/architecture-adr.md`; do not hard-code that path for
-other features. Do not edit application source, requirements, implementation plans, or the
-design-review artifact.
+Write the ADR to `<workspace>/architecture-adr.md`, where the workspace (`pipeline/<feature-id>/`) is supplied
+by the Pipeline Coordinator (see "Feature workspace layout" in `pipeline/orchestration.md`). Never write to
+another feature's workspace, and never overwrite an existing ADR in `create` mode. Do not edit application source,
+requirements, implementation plans, or the design-review artifact.
 
 ## Completion check
 

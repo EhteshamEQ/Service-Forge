@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "revision": 13,
+  "revision": 14,
   "runId": "6ace87fc-a492-4834-ae07-8d8f37a2aff1",
   "featureId": "feature-2-parts-reservation",
   "specPath": "pipeline/features/feature-2-parts-reservation.md",
-  "workspacePath": "pipeline/feature2",
+  "workspacePath": "pipeline/feature-2-parts-reservation",
   "status": "completed",
   "activeStageId": null,
   "blockedReason": null,
@@ -58,8 +58,8 @@
         "pipeline/features/feature-2-parts-reservation.md"
       ],
       "outputArtifacts": [
-        "pipeline/feature2/architecture-adr.md",
-        "pipeline/feature2/design-review.md"
+        "pipeline/feature-2-parts-reservation/architecture-adr.md",
+        "pipeline/feature-2-parts-reservation/design-review.md"
       ],
       "attempts": [
         {
@@ -88,8 +88,8 @@
       "approvalRecordedAt": null,
       "summary": "T-01..T-04 implemented per approved ADR (backend model/service/controller/store additions, Angular service+UI). Feature 1 files untouched; MockDataStore additive only. mvn test: 25 pass (23 Feature 1 unchanged + 2 smoke); Angular build OK per developer. Full test matrix deferred to verification.",
       "inputArtifacts": [
-        "pipeline/feature2/architecture-adr.md",
-        "pipeline/feature2/design-review.md"
+        "pipeline/feature-2-parts-reservation/architecture-adr.md",
+        "pipeline/feature-2-parts-reservation/design-review.md"
       ],
       "outputArtifacts": [
         "backend/src/main/java/com/serviceforge/service/PartsReservationService.java",
@@ -128,7 +128,7 @@
         "frontend/src/app/parts-reservation/parts-reservation.component.ts"
       ],
       "outputArtifacts": [
-        "pipeline/feature2/verification-report.md",
+        "pipeline/feature-2-parts-reservation/verification-report.md",
         "backend/src/test/java/com/serviceforge/controller/PartsReservationApiTest.java",
         "backend/src/test/java/com/serviceforge/controller/PartsReservationConcurrencyTest.java"
       ],
@@ -164,8 +164,8 @@
       "owner": "developer-agent",
       "status": "ready",
       "inputArtifacts": [
-        "pipeline/feature2/architecture-adr.md",
-        "pipeline/feature2/design-review.md"
+        "pipeline/feature-2-parts-reservation/architecture-adr.md",
+        "pipeline/feature-2-parts-reservation/design-review.md"
       ],
       "summary": "ADR revised through 2 review rounds; reviewer outcome Ready (recommendation only). Round-2 clarifications folded in by Architect without separate re-review. 5 open questions pending human decision.",
       "createdAt": "2026-12-08T22:09:04Z"
@@ -282,6 +282,13 @@
       "stageId": "verification",
       "summary": "Recorded approval response (approved).",
       "createdAt": "2026-12-08T22:28:32Z"
+    },
+    {
+      "eventId": "203c7444-b645-4f17-acaf-a1c1545e581b",
+      "type": "workspace_relocated",
+      "stageId": null,
+      "summary": "Workspace moved from pipeline/feature2 to pipeline/feature-2-parts-reservation.",
+      "createdAt": "2026-12-09T09:53:25Z"
     }
   ],
   "humanResponses": [
@@ -314,5 +321,5 @@
     }
   ],
   "createdAt": "2026-12-08T21:56:18Z",
-  "updatedAt": "2026-12-08T22:28:32Z"
+  "updatedAt": "2026-12-09T09:53:25Z"
 }

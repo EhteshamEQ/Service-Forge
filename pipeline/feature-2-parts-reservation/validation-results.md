@@ -1,7 +1,7 @@
 # Validation results — Feature 2 Parts Reservation (Session C1, Kata 3)
 
 Captured on 2026-12-09 by running the suites directly (not copied from an agent's summary). The `qa-agent` wrote the new tests (`qa-run-transcript.md`); every command below was re-run independently by the human-side session.
-Criteria source: `pipeline/features/feature-2-parts-reservation.md` (our requirements document). Plan: `pipeline/feature2/test-plan.md`.
+Criteria source: `pipeline/features/feature-2-parts-reservation.md` (our requirements document). Plan: `pipeline/feature-2-parts-reservation/test-plan.md`.
 
 ## 1. Result
 
@@ -94,4 +94,4 @@ AC-7 was verified only by hand in `verification-report.md` before C1; it is now 
 
 ## 6. Remaining
 
-The Angular screen has no test runner (build only). The CI workflow `.github/workflows/c1-verify.yml` parses but has not run (it needs a push). Time log and AI-use log: `pipeline/feature2/ai-use-log.md`.
+The Angular screen has no test runner (build only). The CI workflow `.github/workflows/c1-verify.yml` parses but has not run (it needs a push). Time log and AI-use log: `pipeline/shared/ai-use-log.md`.

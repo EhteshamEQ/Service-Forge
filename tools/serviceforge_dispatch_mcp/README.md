@@ -5,7 +5,7 @@ question: *"Can someone cover job 2 this afternoon, and do we have the part in s
 It is a client of the running ServiceForge backend, not a rewrite of it: no data of its own, and the 45-minute
 travel buffer is computed by the backend and only echoed here.
 
-Design and review trail: `pipeline/feature2/tool-design.md`, `pipeline/feature2/tool-design-review.md`.
+Design and review trail: `pipeline/feature-2-parts-reservation/tool-design.md`, `pipeline/feature-2-parts-reservation/tool-design-review.md`.
 Exact tool contracts: `tools/parts-stock-tool.md`.
 
 ## What it exposes
@@ -85,7 +85,7 @@ demo part is id 4 (Refrigerant R-410A canister, 1 unit) instead of a compressor 
 
 The notes screen is a best-effort English pattern list and can be bypassed by paraphrase, non-English text, or by the agent omitting `jobNotes` (the result then carries
 `notesScreened: false`). The per-job lock and caps hold within one server process; a UI write or a second process can still race them. Go-live needs notes stored on the job
-in the backend and read server-side. Details: `pipeline/feature2/security-design.md` and `pipeline/feature2/risk-assessment-report.md`.
+in the backend and read server-side. Details: `pipeline/feature-2-parts-reservation/security-design.md` and `pipeline/feature-2-parts-reservation/risk-assessment-report.md`.
 
 ## Tests
 

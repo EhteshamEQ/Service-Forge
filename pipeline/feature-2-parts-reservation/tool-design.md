@@ -264,4 +264,4 @@ against the real backend recorded in `tasks/B3-serviceforge-dispatch-mcp.md`.
 `reserve_part_for_job` gained an optional `jobNotes` input and a `notesScreened` output flag, and now runs behind the reservation critic (`critic.py`), a per-job lock,
 a critic-block lockout and a read-only profile. The 3 tools / 2 resources / 1 prompt boundary, the "no release or stock-adjust tool" rule and the "never retried" rule are
 unchanged. Section 8 above ("the server never reads job notes") is superseded: the server now reads `jobNotes` **only inside the critic**, never stores, logs or forwards it.
-Contract: `tools/parts-stock-tool.md` (B4 amendment). Design, threat model and review trail: `pipeline/feature2/security-design.md`.
+Contract: `tools/parts-stock-tool.md` (B4 amendment). Design, threat model and review trail: `pipeline/feature-2-parts-reservation/security-design.md`.

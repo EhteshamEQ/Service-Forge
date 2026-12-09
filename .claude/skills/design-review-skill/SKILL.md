@@ -64,4 +64,6 @@ Write to the review-artifact path supplied by the Pipeline Coordinator:
 
 Do not modify the ADR, implementation plan, requirements or source code. Return findings to the
 Pipeline Coordinator, who sends them to the Architect for revision. Re-review the revised ADR
-and create a numbered iteration without erasing earlier rationale.
+as a new `## Round N` section in the same file (the first review is Round 1); Read the file first and
+keep every earlier round word for word. If the spec or ADR is missing, write nothing and report
+`STATUS: BLOCKED` with the path.

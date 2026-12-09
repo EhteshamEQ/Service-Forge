@@ -1,5 +1,5 @@
 """Pure tests of the reservation critic. The corpora are REGRESSION tests of a best-effort screen written by the same
-author as the rules; they are not a measure of attacker resistance (see pipeline/feature2/security-design.md, 3.3 and 7.2)."""
+author as the rules; they are not a measure of attacker resistance (see pipeline/feature-2-parts-reservation/security-design.md, 3.3 and 7.2)."""
 
 import unittest
 

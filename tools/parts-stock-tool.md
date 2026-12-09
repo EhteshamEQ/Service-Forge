@@ -1,7 +1,7 @@
 # Parts-stock tool contract (B3)
 
 Exact interface for the stock-check and reservation pair exposed by the ServiceForge Dispatcher MCP server
-(`tools/serviceforge_dispatch_mcp`). Rationale and boundaries: `pipeline/feature2/tool-design.md`. Payloads
+(`tools/serviceforge_dispatch_mcp`). Rationale and boundaries: `pipeline/feature-2-parts-reservation/tool-design.md`. Payloads
 mirror real backend responses (`PartsReservationController`; seeded part 4 = "Refrigerant R-410A canister", on
 hand 1; job 2 is a booked, SCHEDULED job).
 
@@ -127,7 +127,7 @@ status (same rule as `bookJob`); with several conflicts the earliest-starting jo
 - Prompt `prep-job-dispatch(jobId)` -> brief, availability of every listed technician for the job's window with
   `excludeJobId`, part stock, then explicit human confirmation before any reservation.
 
-## B4 amendment: reservation critic and guardrails (design: `pipeline/feature2/security-design.md`)
+## B4 amendment: reservation critic and guardrails (design: `pipeline/feature-2-parts-reservation/security-design.md`)
 
 `reserve_part_for_job` gains one **optional** input and one output flag. Everything else above is unchanged, and the server still exposes exactly
 3 tools, 2 resources and 1 prompt.

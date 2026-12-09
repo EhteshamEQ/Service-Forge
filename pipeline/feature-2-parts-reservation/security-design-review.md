@@ -3,7 +3,7 @@
 **Reviewer:** design-review-agent (independent, read-only). Verified against `server.py`, `client.py`, `PartsReservationService/Controller`,
 `MockDataStore`. Hand-recomputed all of sections 7-8. I had no shell, so the script was traced by hand, not run.
 **Missing inputs:** the companions `pipeline/rules/job-notes-injection-guardrail.md`, `.claude/agents/reservation-critic-agent.md` and
-`pipeline/feature2/risk-assessment-report.md` do not exist yet. The pre-prod gate (section 6) and the corpus/FP gates are unreviewable until they do.
+`pipeline/feature-2-parts-reservation/risk-assessment-report.md` do not exist yet. The pre-prod gate (section 6) and the corpus/FP gates are unreviewable until they do.
 
 ## Decision
 **Approve:** Fail-closed intent; critic placed before budget so blocks cost nothing; ground truth read from the backend, not the model; layered

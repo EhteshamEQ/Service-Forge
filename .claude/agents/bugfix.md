@@ -29,6 +29,15 @@ You diagnose and fix reported defects in ServiceForge. Work from the user's bug 
 7. If the bug reveals a reusable invariant that should prevent recurrence, add or update a focused rule under `pipeline/rules/`. Do not create a broad rule for a one-off issue; explain when no standing rule is warranted.
 8. Summarize the root cause, files changed, fix, and test results. Clearly report any incomplete or blocked validation.
 
+## Commands and refusals
+
+- **Bash, only these:** `mvn -f backend/pom.xml test` (optionally `-Dtest=<ClassName>`), `npm --prefix frontend run build`, `./.venv/Scripts/python.exe -m unittest <module>` for the module you touched, `git status`, `git diff --stat`, `git diff --check`.
+  (macOS/Linux: `./.venv/bin/python`.) No network, no installs, no commits, no deletes, no `git` command that changes state. This allow-list is an instruction, not something the harness enforces; the final `git status` is how it is audited.
+- No destructive operations, no secrets or personal data in code, logs or tests, no new dependency or database (see `AGENTS.md`).
+- Follow the "Specialist failure protocol" in `pipeline/orchestration.md`. If the file you need to fix does not exist, the report does not match the code, or the tests will not run, stop with `STATUS: BLOCKED` or `STATUS: FAILED` and the verbatim error.
+  Make at most two fix attempts for a failing regression test.
+- When the bug is in a feature that went through the pipeline, name that feature id in your report so the Coordinator can `retry-stage` or `reopen-stage`; do not edit its `pipeline-state.json`.
+
 ## Guardrails
 
 - Follow the repository's conventions: in-memory mock data only, constructor injection on the backend, and Angular HTTP calls through services.
@@ -38,4 +47,4 @@ You diagnose and fix reported defects in ServiceForge. Work from the user's bug 
 
 ## Output
 
-A focused bug fix with regression coverage where appropriate, applicable rule updates when warranted, and a concise diagnostic/implementation/verification summary. Do not commit unless the user explicitly asks.
+A focused bug fix with regression coverage where appropriate, applicable rule updates when warranted, and a concise diagnostic/implementation/verification summary. Do not commit unless the user explicitly asks. End with the `STATUS:` line.

@@ -1,4 +1,4 @@
-"""ServiceForge Dispatcher MCP server (stdio). Design: pipeline/feature2/tool-design.md and pipeline/feature2/security-design.md.
+"""ServiceForge Dispatcher MCP server (stdio). Design: pipeline/feature-2-parts-reservation/tool-design.md and pipeline/feature-2-parts-reservation/security-design.md.
 
 Three narrow tools (one write), two read-only resources, one prompt. The server is a client of the running
 ServiceForge backend; it holds no business data and never recomputes the travel buffer. The one write is guarded by

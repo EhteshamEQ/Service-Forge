@@ -2,7 +2,7 @@
 
 **Applies to:** any change to `memory_pipeline/` or to anything that reads or writes long-term agent memory.
 
-Policy and rationale: `pipeline/feature2/memory-architecture.md` section 4.
+Policy and rationale: `pipeline/shared/memory-architecture.md` section 4.
 Enforced in code by `memory_pipeline/write_path.py`; retrieval limits by `memory_pipeline/read_path.py`.
 
 - **Retain only verified, approved, source-linked outcomes.** Eligible sources are `decision_record`, `verified_task_summary` and `bugfix_summary`. A candidate that is unverified, unapproved or

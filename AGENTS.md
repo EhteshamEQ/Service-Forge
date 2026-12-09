@@ -33,8 +33,10 @@ npm start                    # serves http://localhost:4200
 | GitHub Copilot custom agents | `.github/agents/*.agent.md` |
 | Skills (reusable how-to knowledge) | `.claude/skills/*/SKILL.md` |
 | Feature specifications (one file per feature — see the [feature-spec convention](pipeline/features/feature-1-technician-availability.md)) | `pipeline/features/feature-N-<slug>.md` |
-| Feature-specific design, planning and review artifacts | Workspace selected by the Coordinator; the current Feature 2 assignment uses `pipeline/feature2/` |
+| Feature-specific design, planning, review, test and run-state artifacts (one folder per feature, named like its spec) | `pipeline/feature-<N>-<slug>/` (layout table in `pipeline/orchestration.md`) |
+| Pipeline-wide documents and scripts that belong to no single feature | `pipeline/shared/` |
 | Decisions made while building a feature (what later features must remember) | `pipeline/decisions/feature-N-decisions.md` |
+| Decisions about the pipeline itself | `pipeline/decisions/pipeline-decisions.md` |
 | Project-wide rules | `pipeline/rules/*.md` — each rule starts with an `Applies to:` line: Grep that line and Read only the rules that match your task |
 | Local task/assignment notes (not committed) | `tasks/` |
 

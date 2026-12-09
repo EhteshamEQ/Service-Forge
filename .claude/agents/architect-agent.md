@@ -21,13 +21,15 @@ Produce a concise, decision-oriented ADR before implementation. Follow
 
 ## Work
 
+0. Follow the "Specialist failure protocol" in `pipeline/orchestration.md`. The Coordinator's prompt gives `mode: create` or `mode: revise`, the spec path, and the workspace; the ADR is
+   `<workspace>/architecture-adr.md` and the plan is `<workspace>/implementation-plan.md`. If the spec, a prior review you were told to address, or the workspace folder is missing, end with `STATUS: BLOCKED`.
+   In `create` mode, if the target file already exists, end with `STATUS: BLOCKED` (never overwrite an ADR or plan). In `revise` mode, Read the file first and keep a short revision note of what changed;
+   never edit an ADR whose design approval is recorded unless the Coordinator says the stage was reopened.
 1. Read the full requirements and prior decisions.
-2. Create or revise the ADR at the path supplied by the Pipeline Coordinator using the skill's
-   Context, Decision, Reason, and Impact structure. For the current Feature 2 exercise this is
-   `pipeline/feature2/architecture-adr.md`; do not assume that path for another feature.
+2. Create or revise the ADR at that path using the skill's Context, Decision, Reason, and Impact structure.
 3. Include viable alternatives, a risk/mitigation, and explicitly marked assumptions.
 4. If a design review is supplied, address each finding and explain rejected feedback.
-5. Return the ADR path and a short traceability summary to the Coordinator.
+5. Return the ADR path and a short traceability summary to the Coordinator, ending with the `STATUS:` line.
 
 ## Planning stage (after the human has approved the design)
 

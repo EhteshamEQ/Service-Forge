@@ -1,6 +1,6 @@
 # Feature 2 Parts Reservation - Verification Report (T-05 / T-06)
 
-Spec: `pipeline/features/feature-2-parts-reservation.md`. Design: `pipeline/feature2/architecture-adr.md` ("Required tests" and the five human-accepted defaults). No production code was modified by the tester. Nothing committed.
+Spec: `pipeline/features/feature-2-parts-reservation.md`. Design: `pipeline/feature-2-parts-reservation/architecture-adr.md` ("Required tests" and the five human-accepted defaults). No production code was modified by the tester. Nothing committed.
 
 ## Result: PASS, no failures
 

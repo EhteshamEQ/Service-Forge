@@ -30,6 +30,7 @@ VALID_HUMAN_ACTIONS = {"input", "decision", "approval"}
 FEATURE_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 MAX_SUMMARY_LENGTH = 2000
 MAX_REVIEW_ROUNDS = 3
+RESERVED_WORKSPACE_NAMES = {"shared", "features", "decisions", "rules", "tests"}
 LOCK_TIMEOUT_SECONDS = 10.0
 _PROCESS_LOCK = threading.RLock()
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
@@ -81,6 +82,13 @@ def _pipeline_workspace(value: str | Path, root: Path) -> tuple[Path, str]:
         raise PipelineStateError("Feature workspace must be inside the repository pipeline directory.") from error
     if not relative.parts:
         raise PipelineStateError("Feature workspace cannot be the pipeline directory itself.")
+    if len(relative.parts) != 1:
+        raise PipelineStateError(
+            "Feature workspace must be exactly one level under pipeline/ (pipeline/<feature-id>)."
+        )
+    name = relative.parts[0]
+    if name in RESERVED_WORKSPACE_NAMES or name.startswith((".", "_")):
+        raise PipelineStateError(f"'{name}' is reserved and cannot be a feature workspace.")
     return resolved, resolved.relative_to(root.resolve()).as_posix()
 
 
@@ -586,10 +594,17 @@ class PipelineStateStore:
         if not isinstance(feature_id, str) or not FEATURE_ID_PATTERN.fullmatch(feature_id):
             raise PipelineStateError("featureId must use letters, digits, dot, underscore, or hyphen.")
         spec_relative = _repo_relative_path(spec_path, self.repository_root, "specPath")
-        spec_file = self.repository_root / Path(spec_relative)
-        if not spec_file.is_file():
-            raise PipelineStateError(f"Feature specification does not exist: {spec_relative}")
         workspace_path, workspace_relative = _pipeline_workspace(workspace, self.repository_root)
+        spec_parts = Path(spec_relative).parts
+        if len(spec_parts) != 3 or spec_parts[:2] != ("pipeline", "features") or not spec_relative.endswith(".md"):
+            raise PipelineStateError("specPath must be pipeline/features/<feature-id>.md.")
+        if Path(spec_relative).stem != feature_id:
+            raise PipelineStateError(
+                f"The spec file name must match the feature id ('{feature_id}.md'), so one feature owns one spec and one workspace."
+            )
+        # The spec may be planned: the requirements stage creates it, and complete-stage requires it on disk.
+        if workspace_path.name != feature_id:
+            raise PipelineStateError(f"The workspace must be pipeline/{feature_id}.")
         stages = _validate_stage_definitions(stage_definitions)
         now = _now()
         state = {
@@ -747,6 +762,10 @@ class PipelineStateStore:
             stage = self._stage(state, stage_id)
             if stage["status"] != "in_progress" or state["activeStageId"] != stage_id:
                 raise PipelineStateError(f"Stage '{stage_id}' is not the active in-progress stage.")
+            if not stage["dependsOn"] and not (self.repository_root / Path(state["specPath"])).is_file():
+                raise PipelineStateError(
+                    f"Stage '{stage_id}' cannot complete until the feature specification exists: {state['specPath']}"
+                )
             attempt = self._current_attempt(stage)
             attempt["status"] = "completed"
             attempt["finishedAt"] = _now()
@@ -976,6 +995,108 @@ class PipelineStateStore:
 
         return self._update(state_path, mutate)
 
+    def reopen_stage(
+        self, state_path: str | Path, stage_id: str, reason: str
+    ) -> dict[str, Any]:
+        """Send a completed stage, and every stage downstream of it, back to pending for rework."""
+        reason = _required_text(reason, "Reopen reason")
+
+        def mutate(state: dict[str, Any]) -> None:
+            stage = self._stage(state, stage_id)
+            if stage["status"] != "completed":
+                raise PipelineStateError("Only a completed stage can be reopened.")
+            if state.get("pendingHumanAction") is not None:
+                raise PipelineStateError("Resolve the pending human action before reopening a stage.")
+            if state.get("activeStageId") is not None or state["status"] not in {
+                "pending",
+                "in_progress",
+                "completed",
+            }:
+                raise PipelineStateError(
+                    "A stage is active, blocked, failed or waiting; resolve it (retry-stage) before reopening another."
+                )
+            affected = {stage_id}
+            changed = True
+            while changed:
+                changed = False
+                for candidate in state["stages"]:
+                    if candidate["id"] not in affected and affected & set(candidate["dependsOn"]):
+                        affected.add(candidate["id"])
+                        changed = True
+            for target in state["stages"]:
+                if target["id"] not in affected:
+                    continue
+                target["status"] = "pending"
+                target["approvalStatus"] = "pending" if target["approvalRequired"] else "not_required"
+                target["approvalEvidence"] = None
+                target["approvalRecordedAt"] = None
+                target["summary"] = None
+                target["inputArtifacts"] = []
+                target["outputArtifacts"] = []
+                target["reviewRound"] = 0
+                target["blockedReason"] = None
+                target["error"] = None
+            state["handoffs"] = [
+                handoff for handoff in state["handoffs"] if handoff["fromStageId"] not in affected
+            ]
+            state["status"] = "in_progress"
+            state["activeStageId"] = None
+            state["blockedReason"] = None
+            state["lastError"] = None
+            ordered = [item["id"] for item in state["stages"] if item["id"] in affected]
+            _append_event(
+                state,
+                "stage_reopened",
+                stage_id,
+                f"Reopened for rework ({', '.join(ordered)} reset to pending): {reason}",
+            )
+
+        return self._update(state_path, mutate)
+
+    def relocate(self, previous_workspace: str | Path, workspace: str | Path) -> Path:
+        """Record a workspace move that was already done on disk (for example with git mv)."""
+        old_path, old_relative = _pipeline_workspace(previous_workspace, self.repository_root)
+        new_path, new_relative = _pipeline_workspace(workspace, self.repository_root)
+        old_state, new_state = old_path / STATE_FILENAME, new_path / STATE_FILENAME
+        if old_state.exists():
+            raise PipelineStateError(f"{old_relative} still has a state file; move the directory first.")
+        if not new_state.is_file():
+            raise PipelineStateError(f"No state file found in the new workspace {new_relative}.")
+        lock_path = new_state.with_name(f".{STATE_FILENAME}.lock")
+        with _exclusive_lock(lock_path):
+            try:
+                state = json.loads(new_state.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as error:
+                raise PipelineStateError(f"Cannot read pipeline state at {new_state}: {error}") from error
+            validate_state(state)
+            if state["workspacePath"] != old_relative:
+                raise PipelineStateError(
+                    f"State records workspace '{state['workspacePath']}', not '{old_relative}'."
+                )
+            if new_path.name != state["featureId"]:
+                raise PipelineStateError(f"The workspace must be pipeline/{state['featureId']}.")
+            prefix = old_relative + "/"
+
+            def rewrite(paths: list[str]) -> list[str]:
+                moved = [new_relative + "/" + item[len(prefix):] if item.startswith(prefix) else item for item in paths]
+                for item in moved:
+                    if not (self.repository_root / Path(item)).is_file():
+                        raise PipelineStateError(f"Artifact no longer exists after the move: {item}")
+                return moved
+
+            for stage in state["stages"]:
+                stage["inputArtifacts"] = rewrite(stage["inputArtifacts"])
+                stage["outputArtifacts"] = rewrite(stage["outputArtifacts"])
+            for handoff in state["handoffs"]:
+                handoff["inputArtifacts"] = rewrite(handoff["inputArtifacts"])
+            state["workspacePath"] = new_relative
+            state["revision"] += 1
+            state["updatedAt"] = _now()
+            _append_event(state, "workspace_relocated", None, f"Workspace moved from {old_relative} to {new_relative}.")
+            validate_state(state)
+            self._atomic_write(new_state, state)
+        return new_state
+
     def _update(
         self,
         state_path: str | Path,
@@ -1098,7 +1219,7 @@ class PipelineStateStore:
 def _default_workspace(feature_id: str) -> Path:
     if not FEATURE_ID_PATTERN.fullmatch(feature_id):
         raise PipelineStateError("featureId must use letters, digits, dot, underscore, or hyphen.")
-    return Path("pipeline") / "features" / feature_id
+    return Path("pipeline") / feature_id
 
 
 def _print_state(state: dict[str, Any], state_path: Path) -> None:
@@ -1196,6 +1317,22 @@ def build_parser() -> argparse.ArgumentParser:
     retry.add_argument("--workspace")
     retry.add_argument("--stage-id", required=True)
     retry.add_argument("--resolution", required=True)
+
+    reopen = commands.add_parser(
+        "reopen-stage",
+        help="Send a completed stage and everything downstream back to pending for rework.",
+    )
+    reopen.add_argument("--feature-id", required=True)
+    reopen.add_argument("--workspace")
+    reopen.add_argument("--stage-id", required=True)
+    reopen.add_argument("--reason", required=True)
+
+    relocate = commands.add_parser(
+        "relocate",
+        help="Record a feature workspace move already made on disk (git mv); rewrites the state's paths.",
+    )
+    relocate.add_argument("--previous-workspace", required=True)
+    relocate.add_argument("--workspace", required=True)
     return parser
 
 
@@ -1213,6 +1350,11 @@ def main(argv: list[str] | None = None) -> int:
                 load_stage_registry(args.stage_registry),
             )
             print(f"Initialized feature {args.feature_id} at {path}")
+            return 0
+
+        if args.command == "relocate":
+            path = store.relocate(args.previous_workspace, args.workspace)
+            print(f"Relocated pipeline state to {path}")
             return 0
 
         path, state = store.find(
@@ -1255,6 +1397,8 @@ def main(argv: list[str] | None = None) -> int:
             )
         elif args.command == "retry-stage":
             state = store.retry_stage(path, args.stage_id, args.resolution)
+        elif args.command == "reopen-stage":
+            state = store.reopen_stage(path, args.stage_id, args.reason)
         _print_state(state, path)
         return 0
     except PipelineStateError as error:
