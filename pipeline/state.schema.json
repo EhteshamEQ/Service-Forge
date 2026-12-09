@@ -294,6 +294,11 @@
           "type": "integer",
           "minimum": 0
         },
+        "maxReviewRounds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
         "blockedReason": {
           "type": [
             "string",

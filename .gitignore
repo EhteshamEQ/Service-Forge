@@ -26,3 +26,5 @@ pipeline/**/.pipeline-state.json.*.tmp
 /tasks/
 
 AI Native/
+# Local secrets-hook audit trail (rule ids and paths only)
+.claude/hooks/secrets-audit.jsonl

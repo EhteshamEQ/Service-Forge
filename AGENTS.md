@@ -22,14 +22,14 @@ npm start                    # serves http://localhost:4200
 
 ## The one rule every agent follows here
 
-**"Develop this feature" is a standing instruction, not a one-off prompt.** Whenever anyone (human or agent) says "develop this feature: <intent>", the work must go through the pipeline defined in **[`pipeline/orchestration.md`](pipeline/orchestration.md)** — the stages registered in `pipeline/stages.json` (requirements, architecture review, planning, implementation, verification), in dependency order, with the relevant skills and rules loaded dynamically. Do not skip straight to writing code.
+**"Develop this feature" is a standing instruction, not a one-off prompt.** Whenever anyone (human or agent) says "develop this feature: <intent>", the work must go through the pipeline defined in **[`pipeline/orchestration.md`](pipeline/orchestration.md)** — the stages registered in `pipeline/stages.json` (requirements, architecture review, planning, implementation, verification, review), in dependency order, with the relevant skills and rules loaded dynamically. Do not skip straight to writing code.
 
 ## Where things live
 
 | What | Where |
 |---|---|
 | The orchestration pipeline (tool-agnostic, read this first) | `pipeline/orchestration.md` |
-| Agent role definitions (Pipeline Coordinator / BA / Architect / Design Reviewer / Developer / QA / Bugfix / Reservation Critic) | `.claude/agents/*.md` — native Claude format, readable as-is by other tools |
+| Agent role definitions (Pipeline Coordinator / BA / Architect / Design Reviewer / Developer / QA / Reviewer / Bugfix / Reservation Critic) | `.claude/agents/*.md` — native Claude format, readable as-is by other tools |
 | GitHub Copilot custom agents | `.github/agents/*.agent.md` |
 | Skills (reusable how-to knowledge) | `.claude/skills/*/SKILL.md` |
 | Feature specifications (one file per feature — see the [feature-spec convention](pipeline/features/feature-1-technician-availability.md)) | `pipeline/features/feature-N-<slug>.md` |
@@ -38,6 +38,8 @@ npm start                    # serves http://localhost:4200
 | Decisions made while building a feature (what later features must remember) | `pipeline/decisions/feature-N-decisions.md` |
 | Decisions about the pipeline itself | `pipeline/decisions/pipeline-decisions.md` |
 | Project-wide rules | `pipeline/rules/*.md` — each rule starts with an `Applies to:` line: Grep that line and Read only the rules that match your task |
+| Review standard and reports (checklist with stable item ids; Ship/No-Ship report per feature) | `.claude/rules/review-checklist-rule.md`, `docs/reviews/<feature-id>-review.md` |
+| Deterministic secrets scan (PreToolUse hook, pre-commit, CI) | `pipeline/shared/secrets_scan.py`, `.claude/hooks/secrets_guard.py`, `.githooks/pre-commit` |
 | Local task/assignment notes (not committed) | `tasks/` |
 
 ## Coding conventions

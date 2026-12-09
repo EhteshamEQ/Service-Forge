@@ -114,6 +114,8 @@ not from its workspace.
 | Plan check | `pipeline/<feature-id>/plan-check.md` | `design-review-agent` |
 | Test plan | `pipeline/<feature-id>/test-plan.md` | `qa-agent` (drafted if missing) |
 | Validation results | `pipeline/<feature-id>/validation-results.md` | `qa-agent` |
+| Review report | `docs/reviews/<feature-id>-review.md` | `review-agent` (returned as text; the Coordinator saves it verbatim) |
+| Secrets-scan result | `docs/reviews/secrets-scan-result.json` | `pipeline/shared/secrets_scan.py --tracked --report ...` (the Coordinator runs it; the review only reads it) |
 | Feature decisions | `pipeline/decisions/feature-<N>-decisions.md` | the human, or an agent the Coordinator names |
 | Other feature design documents | `pipeline/<feature-id>/` | the agent the Coordinator names |
 
@@ -157,6 +159,7 @@ How the Coordinator reacts:
 | Dispatch error (agent unknown, not in the `Agent(...)` list, no `STATUS` line) | `block-stage` naming the agent, run `test_registry_consistency`, never do the specialist's work yourself |
 | Verification finds product defects | `block-stage` verification with the defect list; dispatch `bugfix` (or `developer-agent` for a plan task) per defect, then `retry-stage` and rerun `qa-agent` |
 | A defect traces to the design or plan | `reopen-stage` the stage that owns it (this also resets everything downstream) |
+| Review returns `No-Ship` | `block-stage` review with the failing item ids; route each Fail to `bugfix` or `developer-agent`, re-run verification, then `retry-stage` and re-run `review-agent`; a Needs Human Decision item goes to `request-human --type decision` |
 
 ## Stage registry
 
@@ -222,6 +225,25 @@ capability is added; retain its input, owner, output, completion check, and appr
 - **Completion check:** failures are reported against the named requirement; vague criteria
   are surfaced instead of reinterpreted.
 - **Gate:** a human reviews verification evidence before delivery.
+
+### Review
+
+- **Owner:** `review-agent` (`.claude/agents/review-agent.md`), after verification and before any PR stage. Invoke it **explicitly** from the Coordinator's task prompt, never by auto-delegation.
+- **Standard:** `.claude/rules/review-checklist-rule.md` (five areas, stable item ids). The agent loads it by path before reading code; `.github/instructions/review-checklist.instructions.md` points Copilot to it.
+- **Inputs:** the spec, the feature workspace, the current commit, and the secrets-scan result. Before dispatch the Coordinator runs `./.venv/Scripts/python.exe pipeline/shared/secrets_scan.py --tracked --report docs/reviews/secrets-scan-result.json`
+  (deterministic, not agent judgment). The agent verifies that file and never re-runs it. The `PreToolUse` hook in `.claude/settings.json` (`.claude/hooks/secrets_guard.py`) is only an early warning on `Edit`/`Write`; the
+  pre-commit hook (`.githooks/pre-commit`, activate with `git config core.hooksPath .githooks`) and CI are the gate, because a write made through Bash bypasses the hook.
+- **Documentation consistency:** also before dispatch, run `./.venv/Scripts/python.exe pipeline/shared/doc_consistency.py --strict-counts --report docs/reviews/doc-consistency-result.json` (test counts across documents, `file:line` references in the traceability table, the stage list in `AGENTS.md`, risk acceptances in both logs). The reviewer reads that file for QL-04, RM-02 and DSN-02 and does not re-derive it.
+- **Tools:** read-only (`Read`, `Grep`, `Glob`). It cannot write, so the Coordinator saves its answer verbatim with `./.venv/Scripts/python.exe pipeline/shared/save_review_report.py <agent-id> --dest docs/reviews/<feature-id>-review.md --note "<one-line description of the run>"`. The script copies the text of the agent's final `SubagentHandback` call out of its transcript (no re-typing, no silent edits, a SHA-256 in the header) and refuses to guess if the transcript format changes; then the report can be saved by hand.
+- **Output:** one section per checklist area; every item resolves to Pass, Fail or Needs Human Decision with `file:line` evidence; then `Ship` or `No-Ship` with a justification.
+- **Completion check:** every checklist id appears once and any Fail is traced to a file and line. A report without a Fail must say why the checklist could not have failed.
+- **Gate:** a human owns the ship decision. `Ship` is a recommendation, never an approval; any **Blocking** Fail means `No-Ship` (Hygiene Fails are listed for fixing; severity in the checklist rule).
+- **Rounds and convergence:** the first review and the final confirming review are fully independent (the agent reads the whole feature and no earlier report). Rounds in between are **delta re-reviews**:
+  1. After saving a report, run `./.venv/Scripts/python.exe pipeline/shared/review_delta.py snapshot --out docs/reviews/<run>-manifest.json`.
+  2. Apply **all** fixes in one batch (route each Fail to `bugfix` or `developer-agent`; record human decisions), then run `review_delta.py diff docs/reviews/<run>-manifest.json`.
+  3. Dispatch `review-agent` with the previous report path, the printed change list and the fix evidence (the "Re-review mode" section of the agent file). It verifies prior Fails, re-checks only changed files, and carries unchanged Passes forward.
+  4. Record each revision round with `state.py bump-review-round --stage-id review`. The stage allows **2** (`maxReviewRounds` in `pipeline/stages.json`); the CLI refuses a third and the Coordinator must `request-human`.
+  Stop looping when the only open Fails are documentation items or need a human gate or decision: hand that list to the human instead of re-running.
 
 ## Extending the pipeline
 

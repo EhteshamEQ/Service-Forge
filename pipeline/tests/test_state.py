@@ -96,6 +96,54 @@ class PipelineStateTests(unittest.TestCase):
             self.store.record_review_round(self.state_path, "design")
         self.assertEqual(3, self.store.load(self.state_path)["stages"][1]["reviewRound"])
 
+    def test_a_stage_can_set_its_own_lower_round_cap_without_participants(self) -> None:
+        stages = [
+            {
+                "id": "review",
+                "owner": "review-agent",
+                "participants": [],
+                "dependsOn": [],
+                "approvalRequired": False,
+                "maxReviewRounds": 2,
+            }
+        ]
+        spec = self.spec_path.with_name("feature-beta.md")
+        spec.write_text("# Feature Beta\n", encoding="utf-8")
+        path = self.store.initialize("feature-beta", spec, Path("pipeline") / "feature-beta", stages)
+        self.store.start_stage(path, "review")
+        for expected in (1, 2):
+            self.assertEqual(expected, self.store.record_review_round(path, "review")["stages"][0]["reviewRound"])
+        with self.assertRaisesRegex(state.PipelineStateError, "already used 2 review rounds"):
+            self.store.record_review_round(path, "review")
+        self.assertEqual(2, self.store.load(path)["stages"][0]["maxReviewRounds"])
+
+    def test_max_review_rounds_must_be_an_integer_from_one_to_three(self) -> None:
+        spec = self.spec_path.with_name("feature-gamma.md")
+        spec.write_text("# Feature Gamma\n", encoding="utf-8")
+        for bad in (0, 4, True, "2", 1.5):
+            with self.subTest(value=bad):
+                stages = [
+                    {
+                        "id": "review",
+                        "owner": "review-agent",
+                        "participants": [],
+                        "dependsOn": [],
+                        "approvalRequired": False,
+                        "maxReviewRounds": bad,
+                    }
+                ]
+                with self.assertRaisesRegex(state.PipelineStateError, "maxReviewRounds"):
+                    self.store.initialize(
+                        "feature-gamma", spec, Path("pipeline") / "feature-gamma", stages
+                    )
+
+    def test_the_shipped_registry_gives_the_review_stage_a_two_round_cap(self) -> None:
+        registry = json.loads(
+            (Path(state.__file__).with_name("stages.json")).read_text(encoding="utf-8")
+        )["stages"]
+        review = next(stage for stage in registry if stage["id"] == "review")
+        self.assertEqual(2, review["maxReviewRounds"])
+
     def test_state_validation_rejects_malformed_nested_records(self) -> None:
         original = self.store.load(self.state_path)
         invalid_states = []

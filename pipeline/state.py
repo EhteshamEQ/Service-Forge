@@ -92,6 +92,14 @@ def _pipeline_workspace(value: str | Path, root: Path) -> tuple[Path, str]:
     return resolved, resolved.relative_to(root.resolve()).as_posix()
 
 
+def _validate_max_review_rounds(value: Any, stage_id: str) -> int:
+    if type(value) is not int or not 1 <= value <= MAX_REVIEW_ROUNDS:
+        raise PipelineStateError(
+            f"maxReviewRounds for stage '{stage_id}' must be an integer from 1 to {MAX_REVIEW_ROUNDS}."
+        )
+    return value
+
+
 def _validate_stage_definitions(stages: Any) -> list[dict[str, Any]]:
     if not isinstance(stages, list) or not stages:
         raise PipelineStateError("Stage registry must contain a non-empty stages array.")
@@ -123,15 +131,16 @@ def _validate_stage_definitions(stages: Any) -> list[dict[str, Any]]:
             not isinstance(item, str) or not item.strip() for item in participants
         ):
             raise PipelineStateError(f"Participants for stage '{stage_id}' must be an array of names.")
-        normalized.append(
-            {
-                "id": stage_id,
-                "owner": owner,
-                "participants": [item.strip() for item in participants],
-                "dependsOn": dependencies,
-                "approvalRequired": approval_required,
-            }
-        )
+        definition = {
+            "id": stage_id,
+            "owner": owner,
+            "participants": [item.strip() for item in participants],
+            "dependsOn": dependencies,
+            "approvalRequired": approval_required,
+        }
+        if "maxReviewRounds" in raw:
+            definition["maxReviewRounds"] = _validate_max_review_rounds(raw["maxReviewRounds"], stage_id)
+        normalized.append(definition)
 
     _validate_dependency_graph(normalized)
     return normalized
@@ -328,6 +337,8 @@ def validate_state(state: Any) -> None:
             raise PipelineStateError(f"Stage '{stage_id}' artifacts must be arrays.")
         if type(stage.get("reviewRound")) is not int or stage["reviewRound"] < 0:
             raise PipelineStateError(f"Stage '{stage_id}' reviewRound must be non-negative.")
+        if "maxReviewRounds" in stage:
+            _validate_max_review_rounds(stage["maxReviewRounds"], stage_id)
         for field in ("inputArtifacts", "outputArtifacts"):
             if not all(isinstance(item, str) and item for item in stage[field]):
                 raise PipelineStateError(f"Stage '{stage_id}' {field} must contain text paths.")
@@ -891,11 +902,12 @@ class PipelineStateStore:
             stage = self._stage(state, stage_id)
             if stage["status"] != "in_progress" or state["activeStageId"] != stage_id:
                 raise PipelineStateError("Review rounds can only be recorded on the active stage.")
-            if not stage["participants"]:
+            limit = stage.get("maxReviewRounds", MAX_REVIEW_ROUNDS)
+            if not stage["participants"] and "maxReviewRounds" not in stage:
                 raise PipelineStateError(f"Stage '{stage_id}' has no review participants.")
-            if stage["reviewRound"] >= MAX_REVIEW_ROUNDS:
+            if stage["reviewRound"] >= limit:
                 raise PipelineStateError(
-                    f"Stage '{stage_id}' already used {MAX_REVIEW_ROUNDS} review rounds; "
+                    f"Stage '{stage_id}' already used {limit} review rounds; "
                     "escalate to a human with request-human instead of revising again."
                 )
             stage["reviewRound"] += 1
@@ -903,7 +915,7 @@ class PipelineStateStore:
                 state,
                 "review_round_recorded",
                 stage_id,
-                f"Review revision round {stage['reviewRound']} of {MAX_REVIEW_ROUNDS}.",
+                f"Review revision round {stage['reviewRound']} of {limit}.",
             )
 
         return self._update(state_path, mutate)

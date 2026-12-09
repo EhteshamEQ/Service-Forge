@@ -34,6 +34,10 @@ jobs:
         working-directory: tools/serviceforge_dispatch_mcp
         run: python -m unittest discover -s tests -t .
       - name: Pipeline state, registry consistency and memory tests
-        run: python -m unittest pipeline.tests.test_state pipeline.tests.test_registry_consistency memory_pipeline.tests.test_memory_pipeline
+        run: python -m unittest pipeline.tests.test_state pipeline.tests.test_registry_consistency pipeline.tests.test_secrets_scan pipeline.tests.test_review_delta pipeline.tests.test_save_review_report pipeline.tests.test_doc_consistency memory_pipeline.tests.test_memory_pipeline
+      - name: Secrets scan (deterministic, whole repository)
+        run: python pipeline/shared/secrets_scan.py --tracked
+      - name: Documentation consistency (counts, line references, stage list, risk acceptances)
+        run: python pipeline/shared/doc_consistency.py
       - name: Token-ceiling assertions (exits non-zero if the design's ceilings stop holding)
         run: python pipeline/shared/token_cost_estimate.py

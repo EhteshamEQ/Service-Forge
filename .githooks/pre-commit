@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Blocks a commit whose staged files contain a secret. Activate once per clone: git config core.hooksPath .githooks
+set -eu
+root="$(git rev-parse --show-toplevel)"
+if [ -x "$root/.venv/Scripts/python.exe" ]; then py="$root/.venv/Scripts/python.exe"
+elif [ -x "$root/.venv/bin/python" ]; then py="$root/.venv/bin/python"
+else py="$(command -v python3 || command -v python)"; fi
+exec "$py" "$root/pipeline/shared/secrets_scan.py" --staged

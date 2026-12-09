@@ -19,6 +19,12 @@ extensible feature-delivery stage registry.
   registry and adapter rather than renaming the Coordinator or embedding new stage logic in
   its identity.
 
+## Review standard
+
+Review code against `.claude/rules/review-checklist-rule.md` (Copilot scope file: `.github/instructions/review-checklist.instructions.md`). The `review-agent` custom agent is read-only, resolves every item to Pass,
+Fail or Needs Human Decision, and recommends Ship or No-Ship; reports go to `docs/reviews/<feature-id>-review.md`. Copilot hooks are Preview and not wired here: the secrets gate is `pipeline/shared/secrets_scan.py`
+at commit time (`.githooks/pre-commit`) and in CI.
+
 ## Repository conventions
 
 - No real database — use mock/in-memory data only (`MockDataStore` on the backend).

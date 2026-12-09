@@ -1,7 +1,7 @@
 ---
 name: pipeline-coordinator
 description: Follows the delivery stage registry, coordinates specialist handoffs, and enforces human approval gates.
-tools: Read, Grep, Glob, Bash, Agent(ba-agent, architect-agent, design-review-agent, developer-agent, qa-agent, reservation-critic-agent, bugfix)
+tools: Read, Grep, Glob, Bash, Agent(ba-agent, architect-agent, design-review-agent, developer-agent, qa-agent, reservation-critic-agent, bugfix, review-agent)
 model: inherit
 ---
 

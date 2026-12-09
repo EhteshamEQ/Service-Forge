@@ -47,6 +47,16 @@
         "implementation"
       ],
       "approvalRequired": true
+    },
+    {
+      "id": "review",
+      "owner": "review-agent",
+      "participants": [],
+      "maxReviewRounds": 2,
+      "dependsOn": [
+        "verification"
+      ],
+      "approvalRequired": true
     }
   ]
 }
