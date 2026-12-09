@@ -1,50 +1,175 @@
-# The "develop this feature" pipeline
+# Feature delivery pipeline
 
-This is the single, tool-agnostic description of how any feature in this repo gets built. It exists so the same workflow can be followed whether you're driving it from Claude Code, GitHub Copilot, Codex, or reading it yourself. Every tool-specific file in this repo (`CLAUDE.md`, `.github/copilot-instructions.md`, `AGENTS.md`) points here.
+This is the tool-agnostic stage registry and workflow contract for feature work. The
+`pipeline-coordinator` is a stable entry point: it routes work through the enabled stages below
+without being named for a course module, assignment, or individual feature.
 
-## The trigger
-
-Anyone — human or agent — can kick this off with a single instruction:
+## Trigger
 
 > **"Develop this feature: `<intent>`"**
 
-That one line is the only input. Everything else below is how it gets turned into a shipped feature.
+The intent starts the workflow; it does not authorize skipping requirements, design, or human
+approval gates.
 
-## The three steps
+## Durable feature-run state
 
-### 1 — BA (turns intent into a spec)
+The stage descriptions below are the human-readable workflow contract. `pipeline/stages.json`
+is the machine-readable registry of stage IDs, owners, participants, dependencies, and approval
+requirements. Keep the two in sync; the state implementation loads stage definitions from JSON
+instead of hard-coding the current stage list.
 
-- **Role definition:** `.claude/agents/ba-agent.md`
-- **Skill it loads:** `.claude/skills/spec-generation-skill/SKILL.md`
-- **What it does:** takes the raw intent, asks what it needs to (scope, dependencies on prior features, definition of done), and commits a new file at `pipeline/features/feature-N-<slug>.md` following the same template as `pipeline/features/feature-1-technician-availability.md`.
-- **What it must check first:** every existing file under `pipeline/features/` and `pipeline/decisions/`, so the new spec correctly names what it depends on instead of guessing.
-- **Output:** one committed spec file. Nothing gets built yet.
+Each feature run has a durable `pipeline-state.json` in its feature workspace. The file is the
+checkpoint for that workflow execution: it records the feature/run IDs, stage progress,
+artifact references, concise handoffs, errors, blockers, and human requests/responses/approvals.
+It is not the SQLite long-term memory store. Do not copy raw conversations, logs, secrets, or
+full stage outputs into it, and do not inject the full JSON document into model context.
 
-### 2 — Developer (turns the spec into code)
+From the repository root, initialize a run once its feature spec and workspace are approved:
+Use the configured project interpreter below (or substitute your environment's Python executable):
 
-- **Role definition:** `.claude/agents/developer-agent.md`
-- **Skills it loads:** `.claude/skills/build-code-skill/SKILL.md` (stack conventions) and, if the change touches the data model, `.claude/skills/migration-safety-skill/SKILL.md`.
-- **Rules it must follow:** everything under `pipeline/rules/*.md` that exists at the time (there are none yet — the first one gets written the first time a shipped bug needs a standing rule against recurring).
-- **What it does:** implements the spec from step 1, in the backend and/or frontend as the spec requires, without expanding scope beyond what the spec says.
-- **Output:** working code, committed.
+```powershell
+.\.venv\Scripts\python.exe pipeline/state.py init `
+  --feature-id feature-3-example `
+  --spec-path pipeline/features/feature-3-example.md `
+  --workspace pipeline/features/feature-3-example
+```
 
-### 3 — Tester (checks the code against the spec)
+Check a feature's state at any time:
 
-- **Role definition:** `.claude/agents/tester-agent.md`
-- **What it does:** writes and runs tests against the Definition of Done in the spec from step 1 — not against what the code happens to do, but against what it was supposed to do.
-- **Output:** test results. If they fail, the loop returns to step 2, not step 1 — the spec doesn't change because the code didn't meet it.
+```powershell
+.\.venv\Scripts\python.exe pipeline/state.py status --feature-id feature-3-example
+```
 
-## Safe recovery
+The status command reports the active stage, overall status, pending human action, blocker, or
+latest failure. If multiple state files match a feature, specify `--run-id` or `--workspace`;
+never pick a run silently. Starting an existing feature again requires explicitly archiving its
+prior state rather than overwriting it.
 
-If any step produces something that doesn't match its input (a spec with no Definition of Done, code that doesn't match the spec, tests that can't run), stop and surface that to a human rather than proceeding on a guess. This pipeline has no silent fallback.
+Start a stage only when all dependencies are completed, then persist its result and artifact
+paths. A gated stage becomes `waiting_for_human`; the CLI reports the action ID needed to record
+the decision:
 
-## Human checkpoints
+```powershell
+.\.venv\Scripts\python.exe pipeline/state.py start-stage --feature-id feature-3-example --stage-id requirements
+.\.venv\Scripts\python.exe pipeline/state.py complete-stage --feature-id feature-3-example --stage-id requirements `
+  --summary "Requirements are ready for review." `
+  --output-artifact pipeline/features/feature-3-example.md
+.\.venv\Scripts\python.exe pipeline/state.py respond-human --feature-id feature-3-example `
+  --action-id <action-id> --response "Approved by the human reviewer." --decision approved
+```
 
-A human should look at the output of step 1 (the spec) before step 2 starts — specs are cheap to correct, code is not. Everything else can run unattended unless something trips the safe-recovery condition above.
+If work needs a human answer rather than approval, use `request-human`, wait, and record the
+response with `respond-human`. The run remains paused until that response is recorded. Missing
+prerequisites are recorded as `blocked`; stage execution errors are recorded as `failed` with a
+safe summary and retryability. Downstream stages cannot run while blocked or failed. Retry only
+after an explicit resolution using `retry-stage`. Never treat an error, missing response, or
+timeout as approval.
 
-## Running this in each tool
+State writes validate the schema and legal transition, serialize concurrent updates, and use an
+atomic replacement. Malformed or unsupported state fails closed and is left unchanged for
+recovery; do not overwrite or hand-edit it to bypass the validation error. Long-term memory
+retrieval continues to obey the separate 500-token memory-context ceiling.
 
-- **Claude Code:** the three role files under `.claude/agents/` are real Claude Code subagents (they have the frontmatter Claude Code expects). Say "develop this feature: `<intent>`" and Claude Code should route through them in order, per this document.
-- **GitHub Copilot:** use the matching prompt files in `.github/prompts/` (`ba-agent.prompt.md`, `developer-agent.prompt.md`, `tester-agent.prompt.md`) as slash commands, in the order above, or paste this document into a Copilot Chat session as context.
-- **Codex / any `AGENTS.md`-reading CLI agent:** `AGENTS.md` already points here. Give the same "develop this feature" instruction; the agent should read the three role files under `.claude/agents/` as plain markdown (the YAML header is harmless to ignore) and follow the same three steps.
-- **Anyone without an agent tool:** the three role files are readable specs. Do the three steps yourself, in order.
+## Stage registry
+
+Run the stages in dependency order. A stage may be extended or inserted when a new workflow
+capability is added; retain its input, owner, output, completion check, and approval gate.
+
+### Requirements
+
+- **Owner:** `ba-agent` (`.claude/agents/ba-agent.md`)
+- **Skill:** `.claude/skills/spec-generation-skill/SKILL.md`
+- **Input:** feature intent and existing specifications/decisions
+- **Output:** one feature spec at `pipeline/features/feature-N-<slug>.md`
+- **Completion check:** scope, dependencies, acceptance criteria, edge cases, and testable
+  Definition of Done are explicit.
+- **Gate:** a human approves the spec before design begins.
+
+### Architecture and design review
+
+- **Coordinator:** `pipeline-coordinator` verifies inputs and manages handoffs.
+- **Architecture owner:** `architect-agent` uses
+  `.claude/skills/adr-generation-skill/SKILL.md`.
+- **Independent reviewer:** `design-review-agent` uses
+  `.claude/skills/design-review-skill/SKILL.md`; it does not edit the ADR.
+- **Input:** the approved feature spec, prior decisions, and the feature workspace path supplied
+  by the Coordinator.
+- **Outputs:** an ADR and a design-review document in that feature workspace. The current
+  Feature 2 assignment keeps these artifacts in `pipeline/feature2/`; future work must use the
+  workspace selected for that feature rather than copying that example path.
+- **Workspace convention for new features:** use a directory under `pipeline/features/` whose
+  name matches the approved spec file without its `.md` extension. For example,
+  `pipeline/features/feature-3-example.md` uses
+  `pipeline/features/feature-3-example/` for its ADR, review, plan, and later stage artifacts.
+- **Completion check:** each review finding is addressed by the Architect or explicitly
+  declined with rationale. Allow at most three revision rounds, then escalate to a human.
+- **Gate:** `Ready` is a recommendation. A human must approve the design before implementation.
+
+### Implementation
+
+- **Owner:** `developer-agent` (`.claude/agents/developer-agent.md`)
+- **Skills:** `.claude/skills/build-code-skill/SKILL.md` and, for data-model changes,
+  `.claude/skills/migration-safety-skill/SKILL.md`
+- **Inputs:** approved spec, approved design, and applicable decisions/rules
+- **Output:** implementation and an updated spec artifact list
+- **Completion check:** implementation satisfies the spec without expanding scope.
+
+### Verification
+
+- **Owner:** `tester-agent` (`.claude/agents/tester-agent.md`)
+- **Input:** approved spec and implementation
+- **Output:** tests and results mapped to each Definition-of-Done item
+- **Completion check:** failures are reported against the named requirement; vague criteria
+  are surfaced instead of reinterpreted.
+- **Gate:** a human reviews verification evidence before delivery.
+
+## Extending the pipeline
+
+When adding a workflow stage (for example, security, operations, or release):
+
+1. Add its purpose, prerequisites, owner, required inputs, output location, completion check,
+   and human gate to this registry.
+2. Add or update the specialist role and the relevant tool-specific adapter.
+3. Connect the stage to its real predecessor and successor; do not make unrelated stages
+   dependent merely because they appear later in this document.
+4. Update repository guidance and validate that the Coordinator can route the new stage
+   without changing its identity or bypassing existing gates.
+
+The Coordinator reads this registry at runtime. Do not hard-code course-module labels,
+assignment names, feature numbers, or a permanent list of specialists into its identity.
+
+## Safe recovery and human gates
+
+If a stage lacks required input, conflicts with a prior decision, or cannot meet its completion
+check, stop and surface the gap rather than guessing. Keep each handoff explicit: report the
+input artifact, owner, output artifact, and status. Agents do not convert their own `Ready`
+result into human approval.
+
+## Memory handoff contract
+
+For a specialist task that depends on prior verified outcomes, retrieve only relevant memories
+from the exact `repo:branch:env` namespace and pass the returned context block and source
+references explicitly in the handoff. Treat it as context, not authority; current approved
+requirements and source files win. Keep injected memory within the 500-token ceiling.
+
+After a stage completes, only consider a concise outcome for storage when its source is verified
+and its approval requirements are met. Do not store transcripts, raw tool output, secrets,
+personal/customer data, or untrusted job notes. Confirm the asynchronous write was persisted
+before reporting success. If the current agent runtime cannot invoke the memory CLI or writer,
+surface that limitation and request an explicit retrieval/write handoff rather than claiming the
+operation occurred. See `memory_pipeline/README.md` for the local workflow.
+
+## Tool-specific adapters
+
+- **Claude Code:** `.claude/agents/` contains native Claude subagents; `.claude/skills/`
+  contains their reusable skills.
+- **GitHub Copilot:** workspace custom agents live in `.github/agents/*.agent.md`. Keep the
+  canonical reusable skills under `.claude/skills/`; Copilot agent instructions read the
+  applicable skill files directly. Do not duplicate skills into a Copilot-specific folder.
+  Keep agent tool configuration compatible with the Copilot harness and point agents to the
+  shared role definitions and workflow registry.
+- **Copilot prompt files:** `.github/prompts/*.prompt.md` are Local-harness prompt files, not
+  Copilot-harness agents. The Local harness is deprecated and scheduled for removal in
+  February 2027; use custom agents for specialist roles and skills for reusable workflows.
+- **Other agents:** read this registry and the relevant role definition as plain Markdown, then
+  follow the same inputs, outputs, and gates.
