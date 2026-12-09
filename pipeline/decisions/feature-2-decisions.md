@@ -35,5 +35,16 @@ Source of truth: `pipeline/feature2/tool-design.md` (three design-review rounds,
   taken atomically before the POST) and is never retried; a timeout after sending is reported as an unknown outcome.
   The host must prompt the human before calling it. Per-reservation judgment and any global quota belong to B4.
 
+## Decision: reservation critic and guardrails for the MCP write (Session B4)
+Source of truth: `pipeline/feature2/security-design.md` (three design-review rounds, Ready), rule `pipeline/rules/job-notes-injection-guardrail.md`, risk and go/no-go
+`pipeline/feature2/risk-assessment-report.md`, code `tools/serviceforge_dispatch_mcp/.../critic.py`.
+- Job notes enter only through an optional `jobNotes` argument (no backend notes field exists). They are screened best-effort (INJ-01..06) and deterministically for length and hidden
+  characters (INJ-07), never echoed, stored, logged or sent to the backend. Omission is a known bypass; production must store notes on the job and read them server-side.
+- The critic is deterministic and fail-closed: it re-reads the job's reservations (one GET) and blocks duplicates (DUP-01) and per-job overflow (CAP-01, default 5 units) under an
+  in-process per-job lock, so parallel calls cannot both pass. Stock stays the backend's job (no STK rule). A block costs no budget and makes no write; three blocks lock writes
+  until restart. A read-only profile (`SERVICEFORGE_READ_ONLY`) refuses writes.
+- Human confirmation stays a separate, host-side gate. Token ceilings (soft 12,000 / hard 15,000 cumulative input tokens, 16 calls) are host-side and not built.
+- Verdict: conditional GO for the mock/training environment, NO-GO for production (see the risk report).
+
 ## Feature 1 dependency
 The 45-minute travel buffer (`pipeline/decisions/feature-1-decisions.md`) is unchanged.

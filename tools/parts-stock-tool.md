@@ -126,3 +126,35 @@ status (same rule as `bookJob`); with several conflicts the earliest-starting jo
   dropped). If any backend call fails the read fails; no partial brief is returned.
 - Prompt `prep-job-dispatch(jobId)` -> brief, availability of every listed technician for the job's window with
   `excludeJobId`, part stock, then explicit human confirmation before any reservation.
+
+## B4 amendment: reservation critic and guardrails (design: `pipeline/feature2/security-design.md`)
+
+`reserve_part_for_job` gains one **optional** input and one output flag. Everything else above is unchanged, and the server still exposes exactly
+3 tools, 2 resources and 1 prompt.
+
+| Change | Detail |
+|---|---|
+| Input `jobNotes` (string, optional) | The job's notes or customer text exactly as shown to the agent, unmodified. Untrusted data: screened, never obeyed, never echoed, logged, stored or sent to the backend. Max 500 characters (enforced in code) |
+| Output `notesScreened` (boolean) | `true` only if notes were supplied and screened; `false` when none were supplied (the agent must tell the dispatcher) |
+
+Order of checks (cheap in-memory checks first, network last; a block at any step costs no budget and makes no write):
+
+1. Boundary validation of ids and quantity. 2. Read-only profile. 3. Critic lockout. 4. Per-call cap. 5. Process-budget peek.
+6. Notes screen (INJ-01..07). 7. Per-job lock, then the critic's single read of `GET /api/jobs/{jobId}/reservations` and the DUP-01 / CAP-01 checks.
+8. Budget take (atomic), POST, release the lock. Steps 7-8 run as one cancellation-shielded unit.
+
+Critic and guardrail outcomes (all `isError: true`, none contain note text):
+
+| Case | Tool error |
+|---|---|
+| Rule fired (INJ-01..07, DUP-01, CAP-01) | `reserve_part_for_job blocked by the reservation critic [RULE-ID, ...]: <fixed description>. No reservation was made. Ask a human dispatcher to review.` |
+| Critic could not verify (read failed, timed out, malformed body, critic exception) | same text with `[CRT-ERR]` and a reason such as `(ServiceForge at localhost:8080 did not respond; is mvn spring-boot:run up?)`; **fail closed**, does not count toward the lockout |
+| Unknown job | `reserve_part_for_job failed (HTTP 404): No job with id 99. Check the id against the dispatch brief.` (passed through from the critic's read, not a critic finding) |
+| Read-only profile | `reserve_part_for_job refused: this server is read-only (SERVICEFORGE_READ_ONLY). Ask a human to use a write-enabled dispatcher profile.` |
+| Lockout after 3 critic blocks | `reserve_part_for_job refused: 3 reservation requests were blocked by the critic in this session, so writes are locked until a human restarts the server.` |
+
+New environment variables: `SERVICEFORGE_MAX_UNITS_PER_JOB` (default 5, CAP-01), `SERVICEFORGE_MAX_CRITIC_BLOCKS` (default 3),
+`SERVICEFORGE_READ_ONLY` (unset/empty/false/0/no/off = writable; any other value = read-only).
+All backend-originated strings in outputs (part and technician names, backend messages) are stripped of control, zero-width and bidi characters and
+length-capped; `createdAt` and `status` are validated. The prompt `prep-job-dispatch` now tells the agent to pass notes verbatim and to report a
+block instead of retrying with changed wording.

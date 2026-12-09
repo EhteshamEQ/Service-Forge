@@ -20,6 +20,7 @@ class ReservationResult(BaseModel):
     quantity: int
     status: str
     createdAt: str
+    notesScreened: bool = False
 
 
 class AvailabilityResult(BaseModel):

@@ -5,7 +5,7 @@ import threading
 import time
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 
 @dataclass
@@ -14,6 +14,7 @@ class Route:
     body: Any = None
     raw: Optional[bytes] = None
     delay: float = 0.0
+    handler: Optional[Callable[[bytes], tuple[int, Any]]] = None   # computes (status, body) from the request body
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -31,9 +32,12 @@ class _Handler(BaseHTTPRequestHandler):
             route = Route(404, {"message": f"No route {path}"})
         if route.delay:
             time.sleep(route.delay)
-        payload = route.raw if route.raw is not None else json.dumps(route.body).encode("utf-8")
+        status, response_body = route.status, route.body
+        if route.handler is not None:
+            status, response_body = route.handler(body)
+        payload = route.raw if route.raw is not None else json.dumps(response_body).encode("utf-8")
         try:
-            self.send_response(route.status)
+            self.send_response(status)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(payload)))
             self.end_headers()
@@ -58,6 +62,9 @@ class StubBackend:
     def route(self, method: str, path: str, status: int = 200, body: Any = None,
               raw: Optional[bytes] = None, delay: float = 0.0) -> None:
         self.routes[(method, path)] = Route(status, body, raw, delay)
+
+    def route_fn(self, method: str, path: str, handler: Callable[[bytes], tuple[int, Any]]) -> None:
+        self.routes[(method, path)] = Route(handler=handler)
 
     def record(self, method: str, path: str, body: bytes) -> None:
         with self._lock:

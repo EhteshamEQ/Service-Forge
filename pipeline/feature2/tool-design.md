@@ -258,3 +258,10 @@ against the real backend recorded in `tasks/B3-serviceforge-dispatch-mcp.md`.
 | N3 cap is per process | Accepted: worst case stated as 10 units per process; global quota left to B4 (section 11) |
 | N4 handlers change existing endpoints; open endpoint rules | Accepted: no `@ExceptionHandler`, manual param parsing, precedence and conflict rules written down (section 9) |
 | N5 brief failure, date caveat, wrong hints | Accepted: fail the whole read, startup-date caveat, resource-specific 404 hints and a neutral 409 hint (sections 4, 6) |
+
+## 16. B4 amendment (security design, 2026-12)
+
+`reserve_part_for_job` gained an optional `jobNotes` input and a `notesScreened` output flag, and now runs behind the reservation critic (`critic.py`), a per-job lock,
+a critic-block lockout and a read-only profile. The 3 tools / 2 resources / 1 prompt boundary, the "no release or stock-adjust tool" rule and the "never retried" rule are
+unchanged. Section 8 above ("the server never reads job notes") is superseded: the server now reads `jobNotes` **only inside the critic**, never stores, logs or forwards it.
+Contract: `tools/parts-stock-tool.md` (B4 amendment). Design, threat model and review trail: `pipeline/feature2/security-design.md`.
