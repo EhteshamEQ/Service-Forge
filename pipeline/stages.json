@@ -41,7 +41,7 @@
     },
     {
       "id": "verification",
-      "owner": "tester-agent",
+      "owner": "qa-agent",
       "participants": [],
       "dependsOn": [
         "implementation"

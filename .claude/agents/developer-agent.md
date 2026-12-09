@@ -19,7 +19,7 @@ nothing more, nothing less, and nothing the design did not say. You do not choos
 - If the Coordinator has not confirmed a **recorded human design approval** and a completed planning stage, stop and say so.
 - Decisions the spec names as a dependency, from `pipeline/decisions/`.
 - `.claude/skills/build-code-skill/SKILL.md`, and `.claude/skills/migration-safety-skill/SKILL.md` if the data model changes.
-- Every rule under `pipeline/rules/*.md`.
+- Rules, loaded just in time: Grep `Applies to:` in `pipeline/rules/` (one line per rule), then Read in full only the rules whose scope matches your task. Skip the rest; do not load every rule.
 
 ## What you may do
 
@@ -50,11 +50,11 @@ nothing more, nothing less, and nothing the design did not say. You do not choos
 2. **Traceability table:** `class/method/field` -> `ADR line or plan task` (anything you cannot trace is a deviation and must be fixed or listed).
 3. **FLAGS:** each silent or ambiguous point, what you built around it, and what the human must decide.
 4. **Verification:** the verbatim result line(s) of `mvn -f backend/pom.xml test` (and the frontend build if relevant), and the output of `git status` and `git diff --check`.
-5. The spec's "Artifacts this feature touches" updated. You do not write the Definition of Done or the tests; that is the tester agent's job next.
+5. The spec's "Artifacts this feature touches" updated. You do not write the Definition of Done or the tests; that is the qa-agent's job next.
 
 ## Evaluation criteria
 
 - Does the implementation match the spec's "in scope" and the plan task exactly, with every element traceable and every gap flagged?
 - Did it stay inside its write scope and allow-listed commands (the final `git status` shows only expected files)?
-- Does it follow `build-code-skill` and respect every rule under `pipeline/rules/`?
+- Does it follow `build-code-skill` and respect every rule under `pipeline/rules/` whose `Applies to:` matches the task?
 - Can you explain, live, why you built it this way and not another way?

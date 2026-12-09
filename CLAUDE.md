@@ -13,14 +13,14 @@ This repo defines subagents under `.claude/agents/`, matching the roles in `pipe
 - `architect-agent` — generates or revises the feature ADR using `adr-generation-skill`.
 - `design-review-agent` — independently reviews ADRs and writes `design-review.md`.
 - `developer-agent` — implements a committed spec into working code, loading the relevant skills and rules.
-- `tester-agent` — writes and runs tests against a spec's Definition of Done.
+- `qa-agent` — reads `test-plan.md`, writes and runs real tests, and maps every acceptance criterion to a passing test (it supersedes `tester-agent`).
 
 Invoke them the way you'd invoke any Claude Code subagent, e.g.:
 
 ```
 "Develop this feature: <intent>" 
 → Claude Code should route this through ba-agent, pipeline-coordinator, architect-agent,
-  design-review-agent, human design approval, developer-agent, and tester-agent,
+  design-review-agent, human design approval, developer-agent, and qa-agent,
   per pipeline/orchestration.md — not write code directly. Add future stages to the registry;
   keep the Coordinator's identity generic.
 ```

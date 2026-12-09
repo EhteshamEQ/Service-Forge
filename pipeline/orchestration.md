@@ -139,9 +139,10 @@ capability is added; retain its input, owner, output, completion check, and appr
 
 ### Verification
 
-- **Owner:** `tester-agent` (`.claude/agents/tester-agent.md`)
-- **Input:** approved spec and implementation
-- **Output:** tests and results mapped to each Definition-of-Done item
+- **Owner:** `qa-agent` (`.claude/agents/qa-agent.md`; it supersedes `tester-agent`)
+- **Input:** approved spec, implementation, and `test-plan.md` (every acceptance criterion and edge case mapped to a test, with the four cross-cutting checks: contract, correctness, bypass, integration)
+- **Output:** new tests for the plan's gaps, plus `validation-results.md`: verbatim suite output and an AC-to-test completeness table (no criterion without a passing test or a stated not-testable reason).
+  The same suites also run automatically on every push through `.github/workflows/c1-verify.yml`.
 - **Completion check:** failures are reported against the named requirement; vague criteria
   are surfaced instead of reinterpreted.
 - **Gate:** a human reviews verification evidence before delivery.

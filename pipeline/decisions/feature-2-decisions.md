@@ -58,3 +58,11 @@ The 45-minute travel buffer (`pipeline/decisions/feature-1-decisions.md`) is unc
 - **Deferred:** the standalone implementer-agent home task (`home_task_implementation_agent.md`: sandbox run, transcripts, deviation audit). It is referenced by no later session; revisit if the mentor requires it.
 - **Open item for the human:** ADR line 41 lists the reserve checks as "find the part, find the job status", while shipped `PartsReservationService.reserve` looks up the job first. They differ only when both
   ids are unknown (which 404 message wins). Either the ADR line or the code should be aligned; changing an approved ADR needs human approval, so neither was edited.
+
+## Decision: verification layer proven and optimized (Session C1)
+- **`qa-agent` owns the verification stage** (`stages.json`); `tester-agent` is a tombstone pointing to it. It writes tests only for the gaps in `pipeline/feature2/test-plan.md`, runs the suites, and reports every criterion against a
+  passing test with verbatim output (`validation-results.md`). Tests added: 32 Java (service-level unit layer, Feature 1 isolation, JSON contract) and 4 Python (chained flow with the injection bypass). Totals: backend 103, MCP 95, pipeline and memory 28.
+- **Rules load just in time:** every rule starts with an `Applies to:` line and agents load only matching rules. The spec template has one source (`spec-generation-skill`). Evidence and the six rejected candidates are in `optimization-report.md`.
+- **Automatic run:** `.github/workflows/c1-verify.yml` runs all suites on push and pull request (parsed, not yet run). No `PostToolUse` hook was added (decision: no local settings change).
+- **Open items for the human:** the Coordinator's `Agent(...)` allow-list in `.claude/agents/pipeline-coordinator.md` still names `tester-agent`, so it cannot dispatch `qa-agent` until `qa-agent` replaces it; the ADR-versus-code check-order item from the pipeline-hardening
+  decision above; the B4 live smoke (gate G10).

@@ -1,10 +1,8 @@
 ---
 name: Tester
-description: Verify an implemented feature against every testable Definition-of-Done item and report evidence.
-tools: ['read', 'search', 'edit', 'execute']
+description: Superseded by the QA Agent (Session C1). Do not use; use qa-agent for verification.
+tools: ['read', 'search']
 ---
 
-Read `.claude/agents/tester-agent.md`, the approved specification, and the implementation.
-Write focused tests mapped to the spec's Definition of Done, run the relevant suite, and report
-pass/fail evidence by requirement. Do not weaken a failing test to make the suite pass. If a
-requirement is not testable as written, report the ambiguity instead of guessing.
+This role is superseded by `.claude/agents/qa-agent.md` (Copilot: `.github/agents/qa-agent.agent.md`), which owns the verification stage. Do not run tests or write files from here;
+tell the Pipeline Coordinator to use the QA Agent.

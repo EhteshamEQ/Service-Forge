@@ -5,7 +5,7 @@
 | Architect | Generate or revise the architecture decision; after human design approval, derive the implementation plan from the approved ADR | BA spec, prior decisions, review findings; approved ADR for the plan | `architecture-adr.md`; then `implementation-plan.md` | Design Reviewer |
 | Design Reviewer | Independently challenge the ADR; later check the plan against the approved ADR | Requirements, ADR and prior decisions; plan and approved ADR | `design-review.md`, `plan-check.md`, Ready/Needs changes | Coordinator, then Architect if needed |
 | Build / Developer | Implement only the named plan task(s), strictly per the approved design; stop and flag where the design is silent | Approved ADR, plan task(s) and requirements | Feature code, traceability table and FLAGS | Test agent |
-| Test | Verify behavior against requirements | Requirements, code and test plan | Test results with AC mapping | Human approver |
+| Test / QA (`qa-agent`) | Verify behavior against requirements; write tests for the plan's gaps and capture real results | Requirements, code and `test-plan.md` | New tests, `validation-results.md` with AC mapping and verbatim output | Human approver |
 
 ## Execution order and approvals
 

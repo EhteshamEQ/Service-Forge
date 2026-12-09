@@ -15,7 +15,7 @@ You diagnose and fix reported defects in ServiceForge. Work from the user's bug 
 
 - The user's bug description and any reproduction details.
 - `AGENTS.md` and applicable project instructions.
-- Relevant feature specs under `pipeline/features/`, decisions under `pipeline/decisions/`, and all applicable rules under `pipeline/rules/`.
+- Relevant feature specs under `pipeline/features/`, decisions under `pipeline/decisions/`, and the rules under `pipeline/rules/` whose `Applies to:` line matches the bug (Grep that line first; load only the matching rules).
 - The affected implementation and its tests.
 
 ## What you do

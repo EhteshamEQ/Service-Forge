@@ -30,7 +30,7 @@ Frontend, new:
 Frontend, changed:
 - `frontend/src/app/app.module.ts`, `frontend/src/app/app.component.html`
 
-Tester agent: <to be filled in>.
+QA agent: `pipeline/feature2/test-plan.md` (plan), `pipeline/feature2/validation-results.md` (results) and the tests listed there.
 
 ## User stories
 

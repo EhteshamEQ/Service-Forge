@@ -1,0 +1,39 @@
+name: c1-verify
+
+# Runs the verification stage's suites automatically on every push and pull request.
+# Mirrors what qa-agent runs locally (see pipeline/orchestration.md, Verification).
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend tests (Java 17, Maven)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Run backend tests
+        run: mvn -B -f backend/pom.xml test
+
+  python:
+    name: MCP server, pipeline, memory and token-ceiling checks (Python 3.12)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned dependencies
+        run: pip install mcp==2.3.0 tiktoken==0.9.0
+      - name: MCP server tests (tools, resources, critic, guardrails)
+        working-directory: tools/serviceforge_dispatch_mcp
+        run: python -m unittest discover -s tests -t .
+      - name: Pipeline state and memory tests
+        run: python -m unittest pipeline.tests.test_state memory_pipeline.tests.test_memory_pipeline
+      - name: Token-ceiling assertions (exits non-zero if the design's ceilings stop holding)
+        run: python pipeline/feature2/token_cost_estimate.py
