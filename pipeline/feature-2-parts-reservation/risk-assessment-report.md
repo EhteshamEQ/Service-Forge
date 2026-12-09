@@ -29,7 +29,7 @@ failures they target; the prompt-injection screen is best-effort and the notes p
 | ID | Risk | L | I | Score | Mitigation in place | Residual |
 |---|---|---|---|---|---|---|
 | T-1 | Notes screen bypassed by paraphrase, non-English text or novel obfuscation | 4 | 3 | 12 high | Structural limits and the human bound the damage; screen is explicitly best-effort; 36 attack / 26 benign regression cases; 3 known misses documented | Medium |
-| T-2 | **Notes omitted or altered by a fooled agent** (`jobNotes` is agent-supplied); also plausible requests with no trigger words | 4 | 4 | 16 high | `notesScreened:false` made visible; DUP/CAP/caps/budget and backend stock apply regardless; prompt tells the agent to say notes were not screened | **High until notes live on the job server-side** |
+| T-2 | **Notes omitted or altered by a fooled agent** (`jobNotes` is agent-supplied); also plausible requests with no trigger words | 4 | 4 | 16 high | `notesScreened:false` made visible; DUP/CAP/caps/budget and backend stock apply regardless; prompt tells the agent to say notes were not screened **Accepted by the human on 2026-12-10 for the mock/training environment** (an agent that omits `jobNotes` skips the screen; production blocker 1 stays open). | **High until notes live on the job server-side** |
 | T-3 | Race on DUP/CAP from a UI write or a second server process (per-job lock is in-process) | 2 | 3 | 6 medium | Backend stock check is atomic; process budget; lock held read-through-POST | Low-medium |
 | T-4 | Stub-versus-real response drift breaks the critic's read | 2 | 4 | 8 medium | Fail closed on any malformed body (tests); live smoke is a gate item | Low once smoke passes |
 | T-5 | Legitimate notes blocked (a manual URL, > 500 chars, phrases like "reserve all ...") | 3 | 2 | 6 medium | Fail closed is intended; human can reserve through the UI; known false positives listed in the tests | Low |
@@ -42,7 +42,7 @@ failures they target; the prompt-injection screen is best-effort and the notes p
 | ID | Risk | L | I | Score | Mitigation in place | Residual |
 |---|---|---|---|---|---|---|
 | B-1 | Wrong reservations hoard stock (up to 10 units/process; no agent-side undo) | 3 | 3 | 9 medium | Caps, one part per call, human release path, DUP/CAP | Medium |
-| B-2 | Dispatcher rubber-stamps confirmations (automation bias); conversational confirmation is agent-mediated | 3 | 4 | 12 high | Prompt requires stating job, part, quantity and notes status; **needs a host prompt that shows the raw tool arguments** | Medium-high |
+| B-2 | Dispatcher rubber-stamps confirmations (automation bias); conversational confirmation is agent-mediated | 3 | 4 | 12 high | Prompt requires stating job, part, quantity and notes status; **needs a host prompt that shows the raw tool arguments** **Accepted by the human on 2026-12-10 for the mock/training environment** (human confirmation stays host-side; production blocker 3 stays open). | Medium-high |
 | B-3 | Lockout used as denial of service (three poisoned notes stop writes until restart) | 2 | 3 | 6 medium | Fails safe; restart is the recovery; documented trade-off | Low-medium |
 | B-4 | Cost overrun from long dispatches | 2 | 2 | 4 low | Summarising history with pinned notes (-28.0% input tokens, -17.9% daily cost, assumed 1,000 dispatches/day); ceilings designed | Low (breaker unbuilt) |
 
@@ -52,10 +52,11 @@ failures they target; the prompt-injection screen is best-effort and the notes p
 |---|---|---|---|---|---|---|
 | C-1 | Customer PII in job notes reaches the model provider and the host transcript | 3 | 4 | 12 high | Server never stores, logs, echoes or forwards notes to the backend; customer names never emitted; notes capped at 500 chars | Medium: needs provider terms and a retention policy |
 | C-2 | No audit trail of blocks and approvals (no persistent log, no attribution), deliberately because notes must not be logged | 4 | 3 | 12 high | Rule ids and ids only could be logged without notes (not built) | High for production |
-| C-3 | No authentication or authorisation on the MCP server or backend; all tools are available to any local caller | 4 | 4 | 16 high | Loopback-only (the MCP client accepts loopback URLs only; the backend binds `server.address=127.0.0.1` since the C2 review, tested in `CorsConfigTest`), stdio-only, read-only profile | High for production |
+| C-3 | No authentication or authorisation on the MCP server or backend; all tools are available to any local caller | 4 | 4 | 16 high | Loopback-only (the MCP client accepts loopback URLs only; the backend binds `server.address=127.0.0.1` since the C2 review, tested in `CorsConfigTest`), stdio-only, read-only profile **Accepted by the human on 2026-12-10 for the mock/training environment** (no authentication on the loopback-only mock backend; production blocker 2 stays open). | High for production |
 | C-4 | Data minimisation and retention | 1 | 2 | 2 low | Everything is in memory; nothing persisted by this server | Low |
 | T-9 | **Agents with Bash can POST reservations or releases straight to the unauthenticated backend**, skipping the MCP critic, caps, budget and per-job lock (review item SEC-07). The B4 enforcement scope was deliberately "MCP-server gate only" | 3 | 4 | 12 high | **Accepted by the human on 2026-12-09 for the mock/training environment.** Bash allow-lists in `developer-agent`, `qa-agent` and `bugfix` are instructions, not harness permissions; the backend is loopback-only and holds only mock data; the backend itself still never lets stock go negative. Closing it needs backend-side DUP/CAP enforcement or authentication (production blocker 6). | High for production |
 | C-5 | Supply chain: CI actions pinned to major tags (`@v4`, `@v5`), `ubuntu-latest` runner and `setuptools>=68` float; Spring Boot 3.2.5 and Angular 17 are old (review item SEC-11) | 2 | 3 | 6 medium | **Accepted by the human on 2026-12-09 for the mock/training environment**: `mcp==2.3.0` and `tiktoken==0.9.0` are pinned and `package-lock.json` is committed. Commit SHAs could not be looked up offline, so none were invented. Before production: pin actions to commit SHAs, pin the runner image and build backend, and plan the framework upgrades. | Medium (production) |
+| C-6 | Technician names appear in the dispatch brief resource, sanitised and capped at 80 characters; no acceptance criterion requires them (review item SEC-05) | 2 | 2 | 4 low | The brief is for a human dispatcher; customer names are never emitted; names are sanitised; nothing is logged. **Accepted by the human on 2026-12-10 for the mock/training environment.** Revisit if the brief reaches a third-party model provider in production (see C-1). | Low |
 
 ## 4. Residual risk summary
 
@@ -77,13 +78,13 @@ Gate for widening scope from the **pilot** (mock environment, 5/call, 10/process
 | G7 | Screen regression corpora (best-effort, **not** an attacker-resistance measure): attacks blocked, benign false positives | 100% of >= 25 attacks; <= 5% of >= 20 benign | 36 of 36; 0 of 26 | PASS |
 | G8 | Worst-case token ceilings (script assertions): naive trips the hard stop; summarised and lean stay under the soft ceiling | naive > 15,000; summarised <= 12,000 | 16,498; 11,874 (126 headroom); 9,627 | PASS |
 | G9 | All suites green | 0 failures | MCP 98 (91 at B4, +4 `test_integration_flow.py` in C1, +3 `JobLockTableTests` after the C2 review); backend 115 (71 at B4, +32 in C1, +12 after the C2 review); pipeline state + memory 39, registry and secrets scan 16, review tooling 34 (re-run 2026-12-10) | PASS |
-| G10 | Live stdio smoke against the real backend: benign reserve, injection blocked, duplicate and cap blocked, lockout, backend down | 5 of 5 behaviours | **not yet run** (backend launch was not permitted in this session) | **PENDING** |
+| G10 | Live stdio smoke against the real backend: benign reserve, injection blocked, duplicate and cap blocked, lockout, backend down | 5 of 5 behaviours | 9 of 9 checks against the real Spring backend on 2026-12-10 (`tools/serviceforge_dispatch_mcp/live_smoke.py`, result `docs/reviews/g10-live-smoke-result.json`), including the real 409 text the stub tests cannot see (T-4) | **PASS** |
 
 **Expansion rule:** caps may be raised only when G1-G10 all pass on the same commit **and** blockers 1-3 in section 6 are closed (for production) or accepted in writing (for a larger pilot).
 
 ## 6. Go / no-go
 
-**Decision: conditional GO for the mock/training environment, subject to G10 passing; NO-GO for production.**
+**Decision: GO for the mock/training environment with the accepted risks recorded above (G10 passed on 2026-12-10); NO-GO for production.**
 
 Blockers for production (all must close):
 
@@ -93,8 +94,9 @@ Blockers for production (all must close):
 4. Global quota and backend-level duplicate/cap enforcement so cross-process races cannot over-reserve (T-3, T-6).
 5. A broader screen corpus including non-English text, an advisory semantic critic pass (`reservation-critic-agent`), and a data-processing/retention agreement for notes sent to the model provider (T-1, C-1).
 6. Backend-side enforcement of the duplicate and per-job cap rules (or authentication), so that a direct REST call cannot bypass the MCP critic (T-9).
+7. Revisit the accepted mock-only risks before any production use: unbounded in-memory reservation list (T-8), floating CI versions and old frameworks (C-5).
 
-What would change this verdict: failing G10, any G-item regressing, or evidence that notes reach the backend or logs.
+What would change this verdict: failing G10 on a re-run, any G-item regressing, or evidence that notes reach the backend or logs.
 
 ## 7. Evidence
 

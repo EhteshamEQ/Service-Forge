@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 14,
-  "runId": "6ace87fc-a492-4834-ae07-8d8f37a2aff1",
+  "revision": 17,
+  "runId": "91baa142-5cec-41a5-830a-649ade513817",
   "featureId": "feature-2-parts-reservation",
   "specPath": "pipeline/features/feature-2-parts-reservation.md",
   "workspacePath": "pipeline/feature-2-parts-reservation",
@@ -19,9 +19,9 @@
       "approvalRequired": true,
       "status": "completed",
       "approvalStatus": "approved",
-      "approvalEvidence": "Approved by the human reviewer.",
-      "approvalRecordedAt": "2026-12-08T21:57:14Z",
-      "summary": "Existing committed spec covers scope, Feature 1 dependency (45-min buffer), 7 acceptance criteria, edge cases and DoD. Awaiting human approval.",
+      "approvalEvidence": "Approved by the human on 2026-12-10, \"I explicitly give approval on any human pending decisions\" (human, session of 2026-12-10). Spec and criteria stand as written. Backfill: the original approval of 2026-12-08 is kept in archive/pipeline-state.run1-legacy.json.",
+      "approvalRecordedAt": "2026-12-09T22:08:54Z",
+      "summary": "Backfill on 2026-12-10 from existing artifacts: this stage was completed in the original run (archived); recorded again so the run state matches the current six-stage registry. Spec with 7 acceptance criteria and 8 edge cases.",
       "inputArtifacts": [],
       "outputArtifacts": [
         "pipeline/features/feature-2-parts-reservation.md"
@@ -30,8 +30,8 @@
         {
           "number": 1,
           "status": "completed",
-          "startedAt": "2026-12-08T21:56:18Z",
-          "finishedAt": "2026-12-08T21:56:30Z",
+          "startedAt": "2026-12-09T22:08:53Z",
+          "finishedAt": "2026-12-09T22:08:53Z",
           "error": null
         }
       ],
@@ -51,9 +51,9 @@
       "approvalRequired": true,
       "status": "completed",
       "approvalStatus": "approved",
-      "approvalEvidence": "Approved by the human reviewer with all five ADR defaults: (1) duplicate submissions accepted as-is, no request ID; (2) job not booked -> 409; (3) repeat release -> 200, no state change; (4) list/release allowed for any existing job, only reserve requires a booked job; (5) no Feature 1 hardening.",
-      "approvalRecordedAt": "2026-12-08T22:09:04Z",
-      "summary": "ADR revised through 2 review rounds; reviewer outcome Ready (recommendation only). Round-2 clarifications folded in by Architect without separate re-review. 5 open questions pending human decision.",
+      "approvalEvidence": "Approved by the human on 2026-12-10, \"I explicitly give approval on any human pending decisions\" (human, session of 2026-12-10). The ADR and design review stand; addenda A1 to A3 (check order, B3 s.9 over item 7, scope of B3/B4) approved the same day. Backfill: the original approval of 2026-12-08 is kept in archive/pipeline-state.run1-legacy.json.",
+      "approvalRecordedAt": "2026-12-09T22:08:54Z",
+      "summary": "Backfill on 2026-12-10 from existing artifacts: this stage was completed in the original run (archived); recorded again so the run state matches the current six-stage registry. ADR with human-approved addenda A1 to A3 and the design-review rounds.",
       "inputArtifacts": [
         "pipeline/features/feature-2-parts-reservation.md"
       ],
@@ -65,19 +65,21 @@
         {
           "number": 1,
           "status": "completed",
-          "startedAt": "2026-12-08T21:57:25Z",
-          "finishedAt": "2026-12-08T22:06:18Z",
+          "startedAt": "2026-12-09T22:08:54Z",
+          "finishedAt": "2026-12-09T22:08:54Z",
           "error": null
         }
       ],
-      "reviewRound": 2,
+      "reviewRound": 0,
       "blockedReason": null,
       "error": null
     },
     {
-      "id": "implementation",
-      "owner": "developer-agent",
-      "participants": [],
+      "id": "planning",
+      "owner": "architect-agent",
+      "participants": [
+        "design-review-agent"
+      ],
       "dependsOn": [
         "architecture-review"
       ],
@@ -86,22 +88,54 @@
       "approvalStatus": "not_required",
       "approvalEvidence": null,
       "approvalRecordedAt": null,
-      "summary": "T-01..T-04 implemented per approved ADR (backend model/service/controller/store additions, Angular service+UI). Feature 1 files untouched; MockDataStore additive only. mvn test: 25 pass (23 Feature 1 unchanged + 2 smoke); Angular build OK per developer. Full test matrix deferred to verification.",
+      "summary": "Backfill on 2026-12-10 from existing artifacts: this stage was completed in the original run (archived); recorded again so the run state matches the current six-stage registry. The implementation plan predates the planning stage: it was drafted next to the ADR and later revised to match it; there is no plan-check.md.",
       "inputArtifacts": [
         "pipeline/feature-2-parts-reservation/architecture-adr.md",
         "pipeline/feature-2-parts-reservation/design-review.md"
       ],
       "outputArtifacts": [
-        "backend/src/main/java/com/serviceforge/service/PartsReservationService.java",
-        "backend/src/main/java/com/serviceforge/controller/PartsReservationController.java",
-        "frontend/src/app/parts-reservation/parts-reservation.component.ts"
+        "pipeline/feature-2-parts-reservation/implementation-plan.md"
       ],
       "attempts": [
         {
           "number": 1,
           "status": "completed",
-          "startedAt": "2026-12-08T22:10:03Z",
-          "finishedAt": "2026-12-08T22:15:22Z",
+          "startedAt": "2026-12-09T22:08:55Z",
+          "finishedAt": "2026-12-09T22:08:55Z",
+          "error": null
+        }
+      ],
+      "reviewRound": 0,
+      "blockedReason": null,
+      "error": null
+    },
+    {
+      "id": "implementation",
+      "owner": "developer-agent",
+      "participants": [],
+      "dependsOn": [
+        "planning"
+      ],
+      "approvalRequired": false,
+      "status": "completed",
+      "approvalStatus": "not_required",
+      "approvalEvidence": null,
+      "approvalRecordedAt": null,
+      "summary": "Backfill on 2026-12-10 from existing artifacts: this stage was completed in the original run (archived); recorded again so the run state matches the current six-stage registry. Backend, frontend and MCP server as built in Sessions B2 to B4 plus the run 1 review fixes; traceability table in traceability.md.",
+      "inputArtifacts": [
+        "pipeline/feature-2-parts-reservation/implementation-plan.md"
+      ],
+      "outputArtifacts": [
+        "pipeline/feature-2-parts-reservation/traceability.md",
+        "backend/src/main/java/com/serviceforge/service/PartsReservationService.java",
+        "backend/src/main/java/com/serviceforge/controller/PartsReservationController.java"
+      ],
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedAt": "2026-12-09T22:08:55Z",
+          "finishedAt": "2026-12-09T22:08:55Z",
           "error": null
         }
       ],
@@ -111,7 +145,7 @@
     },
     {
       "id": "verification",
-      "owner": "tester-agent",
+      "owner": "qa-agent",
       "participants": [],
       "dependsOn": [
         "implementation"
@@ -119,29 +153,65 @@
       "approvalRequired": true,
       "status": "completed",
       "approvalStatus": "approved",
-      "approvalEvidence": "Approved by the human reviewer after reviewing verification evidence.",
-      "approvalRecordedAt": "2026-12-08T22:28:32Z",
-      "summary": "54 backend tests pass (23 Feature 1 unchanged + 31 new); Angular build OK; AC1-7 each mapped to passing tests; race test fails without lock. Not automatically verified: UI behaviour (no frontend test runner), reschedule (no endpoint). Awaiting human review of evidence.",
+      "approvalEvidence": "Approved by the human on 2026-12-10, \"I explicitly give approval on any human pending decisions\" (human, session of 2026-12-10). Re-approved on the current qa-agent evidence and the live smoke, not on the 54-test run of 2026-12-08. Backfill: the original approval of 2026-12-08 is kept in archive/pipeline-state.run1-legacy.json.",
+      "approvalRecordedAt": "2026-12-09T22:08:56Z",
+      "summary": "Verification on the current qa-agent evidence (backend 115, MCP 98, pipeline and memory 39, registry and secrets 16, review tooling 34) plus the live smoke gate G10 (9 of 9, 2026-12-10). The owner shown in the archived run was tester-agent; the registry owner is qa-agent.",
       "inputArtifacts": [
+        "pipeline/feature-2-parts-reservation/traceability.md",
         "backend/src/main/java/com/serviceforge/service/PartsReservationService.java",
-        "backend/src/main/java/com/serviceforge/controller/PartsReservationController.java",
-        "frontend/src/app/parts-reservation/parts-reservation.component.ts"
+        "backend/src/main/java/com/serviceforge/controller/PartsReservationController.java"
       ],
       "outputArtifacts": [
-        "pipeline/feature-2-parts-reservation/verification-report.md",
-        "backend/src/test/java/com/serviceforge/controller/PartsReservationApiTest.java",
-        "backend/src/test/java/com/serviceforge/controller/PartsReservationConcurrencyTest.java"
+        "pipeline/feature-2-parts-reservation/test-plan.md",
+        "pipeline/feature-2-parts-reservation/validation-results.md",
+        "docs/reviews/g10-live-smoke-result.json"
       ],
       "attempts": [
         {
           "number": 1,
           "status": "completed",
-          "startedAt": "2026-12-08T22:15:27Z",
-          "finishedAt": "2026-12-08T22:22:46Z",
+          "startedAt": "2026-12-09T22:08:55Z",
+          "finishedAt": "2026-12-09T22:08:56Z",
           "error": null
         }
       ],
       "reviewRound": 0,
+      "blockedReason": null,
+      "error": null
+    },
+    {
+      "id": "review",
+      "owner": "review-agent",
+      "participants": [],
+      "dependsOn": [
+        "verification"
+      ],
+      "approvalRequired": true,
+      "maxReviewRounds": 2,
+      "status": "completed",
+      "approvalStatus": "approved",
+      "approvalEvidence": "Approved by the human on 2026-12-10 in the session. The human answered 'Confirm gates and approve Ship' to the question whether the earlier blanket sentence covers the approvals of requirements, architecture-review and verification (and the amended spec and ADR addenda) and whether to approve Ship for the mock/training environment. Scope: mock/training environment only; not production-ready (production blockers 1 to 7 and the accepted risks T-2, T-8, T-9, B-2, C-3, C-5, C-6 stay open).",
+      "approvalRecordedAt": "2026-12-09T22:30:26Z",
+      "summary": "Final review: Ship recommended for the mock/training environment, 0 Blocking Fails (independent review plus one delta round); CMP-06 and the Ship approval are for the human. Not production-ready.",
+      "inputArtifacts": [
+        "pipeline/feature-2-parts-reservation/test-plan.md",
+        "pipeline/feature-2-parts-reservation/validation-results.md",
+        "docs/reviews/g10-live-smoke-result.json"
+      ],
+      "outputArtifacts": [
+        "docs/reviews/feature-2-parts-reservation-review.md",
+        "docs/reviews/feature-2-parts-reservation-review-delta-final.md"
+      ],
+      "attempts": [
+        {
+          "number": 1,
+          "status": "completed",
+          "startedAt": "2026-12-09T22:24:24Z",
+          "finishedAt": "2026-12-09T22:28:51Z",
+          "error": null
+        }
+      ],
+      "reviewRound": 1,
       "blockedReason": null,
       "error": null
     }
@@ -155,171 +225,225 @@
       "inputArtifacts": [
         "pipeline/features/feature-2-parts-reservation.md"
       ],
-      "summary": "Existing committed spec covers scope, Feature 1 dependency (45-min buffer), 7 acceptance criteria, edge cases and DoD. Awaiting human approval.",
-      "createdAt": "2026-12-08T21:57:14Z"
+      "summary": "Backfill on 2026-12-10 from existing artifacts: this stage was completed in the original run (archived); recorded again so the run state matches the current six-stage registry. Spec with 7 acceptance criteria and 8 edge cases.",
+      "createdAt": "2026-12-09T22:08:54Z"
     },
     {
       "fromStageId": "architecture-review",
-      "toStageId": "implementation",
-      "owner": "developer-agent",
+      "toStageId": "planning",
+      "owner": "architect-agent",
       "status": "ready",
       "inputArtifacts": [
         "pipeline/feature-2-parts-reservation/architecture-adr.md",
         "pipeline/feature-2-parts-reservation/design-review.md"
       ],
-      "summary": "ADR revised through 2 review rounds; reviewer outcome Ready (recommendation only). Round-2 clarifications folded in by Architect without separate re-review. 5 open questions pending human decision.",
-      "createdAt": "2026-12-08T22:09:04Z"
+      "summary": "Backfill on 2026-12-10 from existing artifacts: this stage was completed in the original run (archived); recorded again so the run state matches the current six-stage registry. ADR with human-approved addenda A1 to A3 and the design-review rounds.",
+      "createdAt": "2026-12-09T22:08:54Z"
+    },
+    {
+      "fromStageId": "planning",
+      "toStageId": "implementation",
+      "owner": "developer-agent",
+      "status": "ready",
+      "inputArtifacts": [
+        "pipeline/feature-2-parts-reservation/implementation-plan.md"
+      ],
+      "summary": "Backfill on 2026-12-10 from existing artifacts: this stage was completed in the original run (archived); recorded again so the run state matches the current six-stage registry. The implementation plan predates the planning stage: it was drafted next to the ADR and later revised to match it; there is no plan-check.md.",
+      "createdAt": "2026-12-09T22:08:55Z"
     },
     {
       "fromStageId": "implementation",
       "toStageId": "verification",
-      "owner": "tester-agent",
+      "owner": "qa-agent",
       "status": "ready",
       "inputArtifacts": [
+        "pipeline/feature-2-parts-reservation/traceability.md",
         "backend/src/main/java/com/serviceforge/service/PartsReservationService.java",
-        "backend/src/main/java/com/serviceforge/controller/PartsReservationController.java",
-        "frontend/src/app/parts-reservation/parts-reservation.component.ts"
+        "backend/src/main/java/com/serviceforge/controller/PartsReservationController.java"
       ],
-      "summary": "T-01..T-04 implemented per approved ADR (backend model/service/controller/store additions, Angular service+UI). Feature 1 files untouched; MockDataStore additive only. mvn test: 25 pass (23 Feature 1 unchanged + 2 smoke); Angular build OK per developer. Full test matrix deferred to verification.",
-      "createdAt": "2026-12-08T22:15:22Z"
+      "summary": "Backfill on 2026-12-10 from existing artifacts: this stage was completed in the original run (archived); recorded again so the run state matches the current six-stage registry. Backend, frontend and MCP server as built in Sessions B2 to B4 plus the run 1 review fixes; traceability table in traceability.md.",
+      "createdAt": "2026-12-09T22:08:55Z"
+    },
+    {
+      "fromStageId": "verification",
+      "toStageId": "review",
+      "owner": "review-agent",
+      "status": "ready",
+      "inputArtifacts": [
+        "pipeline/feature-2-parts-reservation/test-plan.md",
+        "pipeline/feature-2-parts-reservation/validation-results.md",
+        "docs/reviews/g10-live-smoke-result.json"
+      ],
+      "summary": "Verification on the current qa-agent evidence (backend 115, MCP 98, pipeline and memory 39, registry and secrets 16, review tooling 34) plus the live smoke gate G10 (9 of 9, 2026-12-10). The owner shown in the archived run was tester-agent; the registry owner is qa-agent.",
+      "createdAt": "2026-12-09T22:08:56Z"
     }
   ],
   "events": [
     {
-      "eventId": "9ab942a0-23d9-4139-b76b-341ad265be63",
+      "eventId": "ab375417-d872-4c0c-893d-1cc31994ce53",
       "type": "run_initialized",
       "stageId": null,
       "summary": "Initialized run for feature feature-2-parts-reservation.",
-      "createdAt": "2026-12-08T21:56:18Z"
+      "createdAt": "2026-12-09T22:08:53Z"
     },
     {
-      "eventId": "8f393eb0-7410-4e08-986b-badfa2a9717f",
+      "eventId": "6543a9cd-4699-47fe-92d9-c9c5c86ab1bb",
       "type": "stage_started",
       "stageId": "requirements",
       "summary": "Started attempt 1.",
-      "createdAt": "2026-12-08T21:56:18Z"
+      "createdAt": "2026-12-09T22:08:53Z"
     },
     {
-      "eventId": "7f67519d-58b9-4a98-aad9-c25ea0f426dc",
+      "eventId": "4f27d264-137b-4bb9-aeb8-c2e27a471e89",
       "type": "approval_requested",
       "stageId": "requirements",
       "summary": "Stage output is awaiting human approval.",
-      "createdAt": "2026-12-08T21:56:30Z"
+      "createdAt": "2026-12-09T22:08:53Z"
     },
     {
-      "eventId": "39cae03e-23a6-4f64-a1e7-48d1be806575",
+      "eventId": "2b95b998-6a37-4e2e-ab83-c3e3873a131d",
       "type": "human_response_recorded",
       "stageId": "requirements",
       "summary": "Recorded approval response (approved).",
-      "createdAt": "2026-12-08T21:57:14Z"
+      "createdAt": "2026-12-09T22:08:54Z"
     },
     {
-      "eventId": "c8c2d22e-3d4d-40a1-8dba-51b6f0c148b9",
+      "eventId": "48801744-0cf2-4611-a8e8-90100b7e5191",
       "type": "stage_started",
       "stageId": "architecture-review",
       "summary": "Started attempt 1.",
-      "createdAt": "2026-12-08T21:57:25Z"
+      "createdAt": "2026-12-09T22:08:54Z"
     },
     {
-      "eventId": "58ed857c-5340-4ca5-9a66-2a8c90f4c441",
-      "type": "review_round_recorded",
-      "stageId": "architecture-review",
-      "summary": "Review revision round 1 of 3.",
-      "createdAt": "2026-12-08T22:01:10Z"
-    },
-    {
-      "eventId": "d4255aa6-65cc-41e7-a5df-4987b78242f4",
-      "type": "review_round_recorded",
-      "stageId": "architecture-review",
-      "summary": "Review revision round 2 of 3.",
-      "createdAt": "2026-12-08T22:05:11Z"
-    },
-    {
-      "eventId": "82f3df30-65e9-4ca2-b794-694a1e05205e",
+      "eventId": "dd28c2ac-8fe4-42d7-be05-bfd3770056b2",
       "type": "approval_requested",
       "stageId": "architecture-review",
       "summary": "Stage output is awaiting human approval.",
-      "createdAt": "2026-12-08T22:06:18Z"
+      "createdAt": "2026-12-09T22:08:54Z"
     },
     {
-      "eventId": "34be6e52-5620-440c-90ab-4d70582123b6",
+      "eventId": "6e4e258f-f542-439f-b81b-c9112bbf7d28",
       "type": "human_response_recorded",
       "stageId": "architecture-review",
       "summary": "Recorded approval response (approved).",
-      "createdAt": "2026-12-08T22:09:04Z"
+      "createdAt": "2026-12-09T22:08:54Z"
     },
     {
-      "eventId": "dde3913f-bf0a-435c-aa3c-1c84bb5f4caf",
+      "eventId": "93eab3d5-5ed6-4f50-bc1f-146d8adc4dc9",
+      "type": "stage_started",
+      "stageId": "planning",
+      "summary": "Started attempt 1.",
+      "createdAt": "2026-12-09T22:08:55Z"
+    },
+    {
+      "eventId": "029faef0-a853-4d2c-ae29-9ddc74882eeb",
+      "type": "stage_completed",
+      "stageId": "planning",
+      "summary": "Backfill on 2026-12-10 from existing artifacts: this stage was completed in the original run (archived); recorded again so the run state matches the current six-stage registry. The implementation plan predates the planning stage: it was drafted next to the ADR and later revised to match it; there is no plan-check.md.",
+      "createdAt": "2026-12-09T22:08:55Z"
+    },
+    {
+      "eventId": "207d9057-462d-4cea-9bc0-789a0b17b6c0",
       "type": "stage_started",
       "stageId": "implementation",
       "summary": "Started attempt 1.",
-      "createdAt": "2026-12-08T22:10:03Z"
+      "createdAt": "2026-12-09T22:08:55Z"
     },
     {
-      "eventId": "a3cdc6dd-4126-4816-a3e4-34f20f7bb671",
+      "eventId": "5391eef7-7d7f-426a-9017-e3c79c8320d0",
       "type": "stage_completed",
       "stageId": "implementation",
-      "summary": "T-01..T-04 implemented per approved ADR (backend model/service/controller/store additions, Angular service+UI). Feature 1 files untouched; MockDataStore additive only. mvn test: 25 pass (23 Feature 1 unchanged + 2 smoke); Angular build OK per developer. Full test matrix deferred to verification.",
-      "createdAt": "2026-12-08T22:15:22Z"
+      "summary": "Backfill on 2026-12-10 from existing artifacts: this stage was completed in the original run (archived); recorded again so the run state matches the current six-stage registry. Backend, frontend and MCP server as built in Sessions B2 to B4 plus the run 1 review fixes; traceability table in traceability.md.",
+      "createdAt": "2026-12-09T22:08:55Z"
     },
     {
-      "eventId": "857ff2f5-cb2b-411d-8526-d0f4cbbc2684",
+      "eventId": "2f8f1f21-e2cc-4e02-ae60-5b6e87f1b8dd",
       "type": "stage_started",
       "stageId": "verification",
       "summary": "Started attempt 1.",
-      "createdAt": "2026-12-08T22:15:27Z"
+      "createdAt": "2026-12-09T22:08:55Z"
     },
     {
-      "eventId": "c27734ba-e537-4d5a-a749-fe341860f5ab",
+      "eventId": "3660964b-5bce-43bd-ab46-0cd09ae08180",
       "type": "approval_requested",
       "stageId": "verification",
       "summary": "Stage output is awaiting human approval.",
-      "createdAt": "2026-12-08T22:22:46Z"
+      "createdAt": "2026-12-09T22:08:56Z"
     },
     {
-      "eventId": "bd2754e5-6434-4388-8985-8381acab9d6e",
+      "eventId": "0246ce2a-34f4-4ab6-a2ef-cb2fe132d343",
       "type": "human_response_recorded",
       "stageId": "verification",
       "summary": "Recorded approval response (approved).",
-      "createdAt": "2026-12-08T22:28:32Z"
+      "createdAt": "2026-12-09T22:08:56Z"
     },
     {
-      "eventId": "203c7444-b645-4f17-acaf-a1c1545e581b",
-      "type": "workspace_relocated",
-      "stageId": null,
-      "summary": "Workspace moved from pipeline/feature2 to pipeline/feature-2-parts-reservation.",
-      "createdAt": "2026-12-09T09:53:25Z"
+      "eventId": "0788c351-9a3f-48c2-9e7c-14e1d870da90",
+      "type": "stage_started",
+      "stageId": "review",
+      "summary": "Started attempt 1.",
+      "createdAt": "2026-12-09T22:24:24Z"
+    },
+    {
+      "eventId": "ab84c674-84bb-40d9-8514-d2bea31c10c4",
+      "type": "review_round_recorded",
+      "stageId": "review",
+      "summary": "Review revision round 1 of 2.",
+      "createdAt": "2026-12-09T22:24:24Z"
+    },
+    {
+      "eventId": "250154c5-5495-4982-819c-012eecb877a8",
+      "type": "approval_requested",
+      "stageId": "review",
+      "summary": "Stage output is awaiting human approval.",
+      "createdAt": "2026-12-09T22:28:51Z"
+    },
+    {
+      "eventId": "e99c864e-85cc-4dee-83b6-bb119618d19e",
+      "type": "human_response_recorded",
+      "stageId": "review",
+      "summary": "Recorded approval response (approved).",
+      "createdAt": "2026-12-09T22:30:26Z"
     }
   ],
   "humanResponses": [
     {
-      "actionId": "5ed1f1e8-c9f1-416e-8cb6-cc25edb91fde",
+      "actionId": "0d26c7a0-cacf-41ae-8d26-aff85ea30880",
       "stageId": "requirements",
       "actionType": "approval",
-      "response": "Approved by the human reviewer.",
+      "response": "Approved by the human on 2026-12-10, \"I explicitly give approval on any human pending decisions\" (human, session of 2026-12-10). Spec and criteria stand as written. Backfill: the original approval of 2026-12-08 is kept in archive/pipeline-state.run1-legacy.json.",
       "decision": "approved",
       "responder": "human",
-      "recordedAt": "2026-12-08T21:57:14Z"
+      "recordedAt": "2026-12-09T22:08:54Z"
     },
     {
-      "actionId": "a2be441d-e102-4996-8fd3-135baff2d29a",
+      "actionId": "fae724d9-ee80-43c2-9441-12c2b07effd2",
       "stageId": "architecture-review",
       "actionType": "approval",
-      "response": "Approved by the human reviewer with all five ADR defaults: (1) duplicate submissions accepted as-is, no request ID; (2) job not booked -> 409; (3) repeat release -> 200, no state change; (4) list/release allowed for any existing job, only reserve requires a booked job; (5) no Feature 1 hardening.",
+      "response": "Approved by the human on 2026-12-10, \"I explicitly give approval on any human pending decisions\" (human, session of 2026-12-10). The ADR and design review stand; addenda A1 to A3 (check order, B3 s.9 over item 7, scope of B3/B4) approved the same day. Backfill: the original approval of 2026-12-08 is kept in archive/pipeline-state.run1-legacy.json.",
       "decision": "approved",
       "responder": "human",
-      "recordedAt": "2026-12-08T22:09:04Z"
+      "recordedAt": "2026-12-09T22:08:54Z"
     },
     {
-      "actionId": "5bf5a4d8-5ee5-404f-bd51-2c0d3c372be8",
+      "actionId": "3ae6ee4e-5f7f-4267-9c7e-cfffa629e82e",
       "stageId": "verification",
       "actionType": "approval",
-      "response": "Approved by the human reviewer after reviewing verification evidence.",
+      "response": "Approved by the human on 2026-12-10, \"I explicitly give approval on any human pending decisions\" (human, session of 2026-12-10). Re-approved on the current qa-agent evidence and the live smoke, not on the 54-test run of 2026-12-08. Backfill: the original approval of 2026-12-08 is kept in archive/pipeline-state.run1-legacy.json.",
       "decision": "approved",
       "responder": "human",
-      "recordedAt": "2026-12-08T22:28:32Z"
+      "recordedAt": "2026-12-09T22:08:56Z"
+    },
+    {
+      "actionId": "3d3dc7fa-35af-4f96-9b53-6779b53d46ee",
+      "stageId": "review",
+      "actionType": "approval",
+      "response": "Approved by the human on 2026-12-10 in the session. The human answered 'Confirm gates and approve Ship' to the question whether the earlier blanket sentence covers the approvals of requirements, architecture-review and verification (and the amended spec and ADR addenda) and whether to approve Ship for the mock/training environment. Scope: mock/training environment only; not production-ready (production blockers 1 to 7 and the accepted risks T-2, T-8, T-9, B-2, C-3, C-5, C-6 stay open).",
+      "decision": "approved",
+      "responder": "human",
+      "recordedAt": "2026-12-09T22:30:26Z"
     }
   ],
-  "createdAt": "2026-12-08T21:56:18Z",
-  "updatedAt": "2026-12-09T09:53:25Z"
+  "createdAt": "2026-12-09T22:08:53Z",
+  "updatedAt": "2026-12-09T22:30:26Z"
 }

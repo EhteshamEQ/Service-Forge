@@ -272,7 +272,7 @@ class Feature2IsolationTest {
     @Test
     void ac6_ordering_bothJobAndPartUnknownIsNotFoundWithoutPinningTheMessage() {
         String before = feature2Snapshot();
-        // pipeline/decisions/feature-2-decisions.md records an open item on which message wins; only the type is asserted.
+        // ADR Addendum A1 (architecture-adr.md) records the job-then-part order; only the exception type is asserted.
         assertThrows(ResourceNotFoundException.class, () -> reservations.reserve(999L, 999L, 1));
         assertEquals(before, feature2Snapshot(), "a refused request changes nothing");
     }

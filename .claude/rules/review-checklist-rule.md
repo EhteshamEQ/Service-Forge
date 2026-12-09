@@ -73,7 +73,7 @@ Open each file in `pipeline/rules/` whose `Applies to:` line matches the code un
 
 | ID | Condition | Fail when |
 |---|---|---|
-| CMP-01 | `technician-booking-conflicts.md`: Feature 2 never reads or changes the 45-minute travel buffer, job availability or booking conflicts | any Feature 2 source references them |
+| CMP-01 | `technician-booking-conflicts.md`: Feature 2 never recomputes or changes the 45-minute travel buffer, job availability or booking conflicts. The read-only availability adapter of B3 s.9, which only relays Feature 1's own result (including `bufferMinutes`), is outside this rule (human decision 2026-12-10, `feature-2-decisions.md`) | any Feature 2 source recomputes or modifies them, or the adapter does more than relay |
 | CMP-02 | `job-notes-injection-guardrail.md`: notes are forwarded verbatim (max 500 chars), a critic block or error makes no write, and human confirmation is separate | a bullet of the rule is not met in `critic.py`, `server.py` or their tests |
 | CMP-03 | `memory-retention-rule.md`: applies only if memory code changed; otherwise record "not applicable" with the reason | memory code changed and the rule is not met |
 | CMP-04 | `AGENTS.md`: no database or external service, seeded mock data, constructor injection, the 400 and 404 `ApiError` shape | a convention is broken |

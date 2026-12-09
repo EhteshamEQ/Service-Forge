@@ -218,6 +218,7 @@ Feature 1 code that Feature 2 did not touch (technician and job seeding, `bookJo
 | `PartStock(partId, name, onHand, available)` | model | B3 s.5.2 output; B3 s.4 field mapping `id` to `partId` | models.py:8-12 |
 | `ReservationResult(reservationId, jobId, partId, partName, quantity, status, createdAt, notesScreened)` | model | B3 s.5.3 output; B3 s.4 mapping `id` to `reservationId`; `notesScreened` from B4 s.3.1 (l.40) | models.py:15-23 |
 | `AvailabilityResult(technicianId, available, bufferMinutes, conflictingJobId, windowStart, windowEnd)` | model | B3 s.5.1 output (l.87) | models.py:26-32 |
+| `tools/serviceforge_dispatch_mcp/live_smoke.py` (`Session`, `backend`, `active_units`, `record`, `main_async`, `main`) | script | **Risk gate G10** (`risk-assessment-report.md` section 5) and `security-design.md` s.7.1: evidence tooling that drives the real server over stdio against the real backend; not product behaviour, not part of `unittest discover` | live_smoke.py:1-30 |
 
 ## 9. Frontend (`frontend/src/app/`)
 
@@ -246,7 +247,7 @@ Feature 1 code that Feature 2 did not touch (technician and job seeding, `bookJo
 
 | Id | What | What was built around it / state | Decision needed |
 |---|---|---|---|
-| F-01 | **Check order differs from ADR 2.** ADR 2 (l.41-42) lists "find the part, find the job status"; `reserve` looks up the job first (PartsReservationService.java:50-52). The two differ only in which 404 message wins when both ids are unknown. Already recorded as open in the decisions log (l.59-60). | Neither the ADR nor the code was edited. | Human: amend the ADR to "job, then part", or change the code. |
+| F-01 | **Check order differs from ADR 2.** ADR 2 (l.41-42) lists "find the part, find the job status"; `reserve` looks up the job first (PartsReservationService.java:50-52). The two differ only in which 404 message wins when both ids are unknown. Was recorded as open in the decisions log (l.59-60); resolved by ADR Addendum A1 on 2026-12-10. | Neither the ADR nor the code was edited. | Human: amend the ADR to "job, then part", or change the code. |
 | F-02 | **ADR 7 forbade editing `TechnicianAvailabilityService`;** B3 s.9 added `checkAvailability` and extracted `overlapsWithBuffer` there, and added the endpoint in `TechnicianController`. The B3 design was human-approved (tool-design.md l.3-4) and the decisions log records it (l.31-32), but ADR 7 itself was not amended. | Rows in section 7 trace to B3 s.9 only. | Human: record that B3 s.9 supersedes ADR item 7 for these files, or amend the ADR. |
 | F-03 | **Scope.** Everything in sections 7 and 8 (availability endpoint, MCP server, critic, JobLocks, lockout, dispatch brief) traces only to the B3 and B4 designs. None of it appears in the spec's acceptance criteria, "In scope" or in plan tasks T-01..T-06. The spec "Out of scope" list does not forbid it. | Traced to B3/B4 as the only available authority. | Human: amend the spec and plan, record B3/B4 as authority, or split them into a separate feature (review run 2, Needs Human Decision item 1). |
 | F-04 | **UNTRACED hardening in `client.py`.** (a) `MAX_RESPONSE_BYTES = 1_000_000` and its branch; (b) `_NoRedirect` and `ProxyHandler({})`; (c) the loopback-only check on `base_url` and the `SERVICEFORGE_BASE_URL` setting in `server.py`. For (c), B3 s.8 only names `localhost:8080` as the trust boundary; the setting and the host check are described only in `tools/serviceforge_dispatch_mcp/README.md` (not a design document) and cited as a mitigation in risk report C-3. | Left as built. | Human: add these to B3 s.8 (or the risk report as design), or remove them. |
@@ -271,5 +272,18 @@ The human ratified the following as approved additions to the B3/B4 design. Each
 | F-06 | `_BULK_NUMBER_LIMIT = 50` (INJ-04) and 6 fraction digits on input windows | Gives INJ-04 and the window format a concrete value; both are covered by tests |
 | F-10 | `RequestText` / `capForEcho` / `MAX_ECHO_LENGTH`, `corsConfigurer` reading `serviceforge.cors.allowed-origin`, `server.address=127.0.0.1`, `JobLocks` and its `job_lock_entries` seam, the shared `QUANTITY_AT_LEAST_ONE` message, Angular job loading through `TechnicianService` | Fixes for review findings SEC-04, QL-03/SEC-06, RM-01, QL-06, QL-02 (run 1), each with regression tests |
 
-Still open and not ratified here: F-01 (check order), F-02 (ADR item 7 versus B3 s.9), F-03 (scope of the B3/B4 additions), F-07 to F-09, F-12, F-13.
+The remaining flags (F-01 to F-03, F-07 to F-09, F-12, F-13) were resolved on 2026-12-10; see "Resolution of open flags" at the end of this document.
 
+
+## Resolution of open flags (human, 2026-12-10)
+
+The human approved the following ("I explicitly give approval on any human pending decisions"); the authority is `feature-2-decisions.md`, section "human decisions recorded and ship readiness", and `architecture-adr.md`, "Addenda".
+
+| Flag | Resolution |
+|---|---|
+| F-01 | Resolved: ADR Addendum A1 (job, then part). The code stays as built. |
+| F-02 | Resolved: ADR Addendum A2 (B3 s.9 supersedes ADR item 7 for `TechnicianAvailabilityService`). |
+| F-03 | Resolved: ADR Addendum A3 and the spec's In scope text (the B3 and B4 additions are Feature 2 delivery, authority `tool-design.md` and `security-design.md`). |
+| F-07, F-08, F-09 | Ratified as built (message wording recorded after the build, the store guards, the frontend job picker). |
+| F-12 | Ratified: the per-job lock concept is B4 s.5.1; the reference-counted table and its test seam are the run 1 fix. |
+| F-13 | Ratified as recorded: the pre-fix state of the CORS bean is not needed, the current state is tested. |

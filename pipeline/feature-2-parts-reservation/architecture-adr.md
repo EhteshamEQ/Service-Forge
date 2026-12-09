@@ -38,7 +38,7 @@ therefore cannot double-restore stock, because there is nothing to increment, on
 **2. One lock, one protected path.** All reserve, release, list and availability reads/writes on parts
 and reservations go through a new `PartsReservationService`, which delegates to store methods guarded
 by a single dedicated lock object in `MockDataStore`.
-- **Reserve** (inside the lock): validate quantity, find the part, find the job status, require the job
+- **Reserve** (inside the lock): validate quantity, find the job status, find the part (order amended, Addendum A1), require the job
   to be booked, compute availability, reject if `quantity > available`, then append the `ACTIVE`
   reservation. Check and write are one critical section, so exactly one of two requests for the last
   unit succeeds.
@@ -126,7 +126,7 @@ Other framework errors (405, 415) stay Spring defaults; they are not named by th
 - `GET /api/jobs/{jobId}/reservations`: reservation views with part, quantity, status (AC 4).
 - `POST /api/reservations/{reservationId}/release`: 200 with the reservation view (now `RELEASED`).
 
-**7. Feature 1 isolation.** Do not modify `TechnicianAvailabilityService`, `TRAVEL_BUFFER_MINUTES`,
+**7. Feature 1 isolation.** Do not modify `TechnicianAvailabilityService` (superseded for that class by Addendum A2), `TRAVEL_BUFFER_MINUTES`,
 `bookJob`, `Job`, or booking-conflict logic. The only touch on Feature 1 data is the additive read-only
 `findJobStatus` in `MockDataStore` (item 3). Cancel and reschedule paths do not call into reservations
 (no auto-release); a dispatcher releases explicitly, then reserves again for another job.
@@ -137,7 +137,7 @@ Other framework errors (405, 415) stay Spring defaults; they are not named by th
   semantics (key storage, scope, conflicting-payload handling) the spec never asked for. It is raised as
   Open question 1. Reservation identity is a server-generated id only. The current design review
   concurs with the removal.
-- **"Reservation critic gate" and untrusted job notes: removed.** Neither the spec nor the pipeline
+- **"Reservation critic gate" and untrusted job notes: removed** (superseded by Addendum A3: the critic was built in Session B4). Neither the spec nor the pipeline
   registry defines a critic stage, and there is no job-notes input in this feature. Validation is
   deterministic and sits in the protected path (item 2).
 
@@ -250,3 +250,11 @@ carried the request ID (T-01), idempotent release wording (T-02) and a critic ta
 revised after this ADR was approved and now matches it (no request ID, no critic task). To stop this recurring,
 the pipeline now derives the plan in a separate `planning` stage after the design is approved (see
 `pipeline/orchestration.md`).
+
+## Addenda (human-approved 2026-12-10)
+
+The human approved these changes on 2026-12-10 ("I explicitly give approval on any human pending decisions"), closing the open items of `feature-2-decisions.md`.
+
+- **A1. Check order.** `reserve` validates the quantity, then finds the **job** status, then the **part**, then requires a booked job, then checks stock. Only the 404 message differs from the original text when both ids are unknown; statuses and precedence (400, then 404, then 409, then 409) are unchanged. The code and its tests stay as built.
+- **A2. Item 7 and Feature 1.** `TechnicianAvailabilityService` may carry the read-only availability adapter added in Session B3 (design section 9): `checkAvailability` and the extracted `overlapsWithBuffer`. Booking behaviour and `TRAVEL_BUFFER_MINUTES` are unchanged and covered by the Feature 1 tests.
+- **A3. Scope of Feature 2.** The dispatcher MCP server with its three tools, the reservation critic, the lockout, `JobLocks` and the dispatch brief (Sessions B3 and B4) belong to Feature 2's delivery. Their authority is `tool-design.md` and `security-design.md`; the "critic removed" statement in the Reason section is superseded.

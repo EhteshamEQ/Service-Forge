@@ -203,7 +203,8 @@ class PartsReservationApiTest {
         MvcResult r = reserve(1, 3, 6); // 5 available
         assertEquals(409, r.getResponse().getStatus());
         assertNotNull(json(r).get("message"), "clear error body (ApiError.message)");
-        assertFalse(json(r).get("message").asText().isBlank());
+        assertEquals("Only 5 of 'Digital thermostat' available; requested 6", json(r).get("message").asText(),
+                "AC-3: the conflict message tells the dispatcher what is available");
         assertEquals(before, snapshot());
 
         // After a partial reservation, over-by-one against the remaining availability is also rejected.

@@ -121,7 +121,8 @@ class PartsReservationServiceUnitTest {
         String mid = snapshot();
         ReservationConflictException conflict =
                 assertThrows(ReservationConflictException.class, () -> service.reserve(2L, 3L, 4)); // 3 available
-        assertFalse(conflict.getMessage().isBlank(), "clear error message");
+        assertEquals("Only 3 of 'Digital thermostat' available; requested 4", conflict.getMessage(),
+                "AC-3: the conflict message tells the dispatcher what is available");
         assertEquals(mid, snapshot());
         assertEquals(3, part(3).available());
     }

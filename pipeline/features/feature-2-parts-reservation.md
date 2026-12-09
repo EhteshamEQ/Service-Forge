@@ -2,10 +2,10 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Built and verified (Session C1); independent review in progress (Session C2, `docs/reviews/`) |
+| **Status** | Built and verified (Session C1); independently reviewed (Session C2, `docs/reviews/`); human decisions recorded 2026-12-10 |
 | **One-line intent** | Let dispatchers reserve available parts inventory for booked jobs and release reservations when plans change. |
 | **Depends on** | Feature 1 decision: **standard travel buffer per job is 45 minutes** (`pipeline/decisions/feature-1-decisions.md`). Reservations attach to Feature 1's booked jobs; this feature does not alter their scheduling or travel-buffer rules. |
-| **In scope** | Maintain seeded, in-memory part quantities; calculate available stock after active reservations; reserve a positive whole-number quantity of one known part for an existing booked job; list a job's reservations; and release a reservation. |
+| **In scope** | Maintain seeded, in-memory part quantities; calculate available stock after active reservations; reserve a positive whole-number quantity of one known part for an existing booked job; list a job's reservations; and release a reservation. Added by human decision on 2026-12-10 (AC-08): the dispatcher MCP server with its three tools, the reservation critic and the technician-availability endpoint built in Sessions B3 and B4, as specified in `tool-design.md` and `security-design.md`; they add no acceptance criterion. |
 | **Out of scope** | Purchasing, receiving or adjusting stock; supplier or warehouse management; low-stock alerts; automatic reservation release or transfer when a job is cancelled, rescheduled, or no longer needs a part; and persistent or external inventory systems. A dispatcher must release a reservation explicitly, then make a separate reservation to allocate that stock to another job. |
 | **Definition of Done** | All acceptance criteria below pass; valid reservation and release operations update available quantities correctly; invalid and unavailable requests return clear errors without changing inventory; and automated tests cover the listed edge cases. |
 
