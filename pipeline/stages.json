@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "stages": [
+    {
+      "id": "requirements",
+      "owner": "ba-agent",
+      "participants": [],
+      "dependsOn": [],
+      "approvalRequired": true
+    },
+    {
+      "id": "architecture-review",
+      "owner": "architect-agent",
+      "participants": [
+        "design-review-agent"
+      ],
+      "dependsOn": [
+        "requirements"
+      ],
+      "approvalRequired": true
+    },
+    {
+      "id": "implementation",
+      "owner": "developer-agent",
+      "participants": [],
+      "dependsOn": [
+        "architecture-review"
+      ],
+      "approvalRequired": false
+    },
+    {
+      "id": "verification",
+      "owner": "tester-agent",
+      "participants": [],
+      "dependsOn": [
+        "implementation"
+      ],
+      "approvalRequired": true
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+<div class="card">
+  <h2>Parts inventory</h2>
+  <table *ngIf="parts.length > 0">
+    <thead>
+      <tr><th>Part</th><th>On hand</th><th>Available</th></tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let part of parts">
+        <td>{{ part.name }}</td>
+        <td>{{ part.onHand }}</td>
+        <td>{{ part.available }}</td>
+      </tr>
+    </tbody>
+  </table>
+  <p *ngIf="parts.length === 0">No parts loaded.</p>
+</div>
+
+<div class="card">
+  <h2>Reserve parts for a job</h2>
+  <label>
+    Job
+    <select [ngModel]="selectedJobId" (ngModelChange)="selectJob($event)" name="job">
+      <option [ngValue]="null">-- select a job --</option>
+      <option *ngFor="let job of jobs" [ngValue]="job.id">
+        #{{ job.id }} {{ job.customerName }} ({{ job.status }}, {{ job.startTime }})
+      </option>
+    </select>
+  </label>
+
+  <ng-container *ngIf="selectedJobId !== null">
+    <h3>Reservations for this job</h3>
+    <table *ngIf="reservations.length > 0">
+      <thead>
+        <tr><th>Part</th><th>Quantity</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let reservation of reservations">
+          <td>{{ reservation.partName }}</td>
+          <td>{{ reservation.quantity }}</td>
+          <td>{{ reservation.status }}</td>
+          <td>
+            <button *ngIf="reservation.status === 'ACTIVE'" (click)="release(reservation)">Release</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p *ngIf="reservations.length === 0">No reservations for this job.</p>
+
+    <h3>Reserve a part</h3>
+    <label>
+      Part
+      <select [(ngModel)]="selectedPartId" name="part">
+        <option [ngValue]="null">-- select a part --</option>
+        <option *ngFor="let part of parts" [ngValue]="part.id">
+          {{ part.name }} ({{ part.available }} available)
+        </option>
+      </select>
+    </label>
+    <label>
+      Quantity
+      <input type="number" [(ngModel)]="quantity" name="quantity">
+    </label>
+    <button (click)="reserve()">Reserve</button>
+  </ng-container>
+
+  <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
+</div>
