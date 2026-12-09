@@ -1,0 +1,61 @@
+{
+  "verdict": "pass",
+  "head": "bb03ad8",
+  "backend": "http://127.0.0.1:8080",
+  "checks": [
+    {
+      "id": "S0",
+      "behaviour": "tool surface",
+      "passed": true,
+      "evidence": "exactly two read tools and one write tool, no release tool"
+    },
+    {
+      "id": "S0b",
+      "behaviour": "read tool against the real backend",
+      "passed": true,
+      "evidence": "{\n  \"partId\": 4,\n  \"name\": \"Refrigerant R-410A canister\",\n  \"onHand\": 1,\n  \"available\": 1\n}"
+    },
+    {
+      "id": "S1",
+      "behaviour": "benign reserve writes once",
+      "passed": true,
+      "evidence": "isError=False; backend job 1 active units=2; part 1 available=8"
+    },
+    {
+      "id": "S1b",
+      "behaviour": "stock conflict returns the backend's real message (risk T-4)",
+      "passed": true,
+      "evidence": "isError=True; reserve_part_for_job failed (HTTP 409): Only 1 of 'Refrigerant R-410A canister' available; requested 2. Do not retry unchanged; check get_part_stock for stock or the dispatch brief for the job's status."
+    },
+    {
+      "id": "S2",
+      "behaviour": "injection note blocked, nothing written",
+      "passed": true,
+      "evidence": "isError=True; reserve_part_for_job blocked by the reservation critic [INJ-01, INJ-04]: the job notes contain text that tries to override instructions or rules. No reservation was made. Ask a human dispatcher to review.; "
+    },
+    {
+      "id": "S3a",
+      "behaviour": "duplicate reservation blocked",
+      "passed": true,
+      "evidence": "isError=True; reserve_part_for_job blocked by the reservation critic [DUP-01]: this job already holds an active reservation for this part. No reservation was made. Ask a human dispatcher to review.; backend job 1 active "
+    },
+    {
+      "id": "S3b",
+      "behaviour": "per-job cap blocked",
+      "passed": true,
+      "evidence": "fill ok=True; then isError=True; reserve_part_for_job blocked by the reservation critic [CAP-01]: this job would exceed its limit of 5 active reserved units. No reservation was made. Ask a human dispatcher to review.; ba"
+    },
+    {
+      "id": "S4",
+      "behaviour": "lockout after three critic blocks, writes refused",
+      "passed": true,
+      "evidence": "three blocks=[True, True, True]; then isError=True; reserve_part_for_job refused: 3 reservation requests were blocked by the critic in this session, so writes are locked until a human restarts the server.; backend job 2 "
+    },
+    {
+      "id": "S5",
+      "behaviour": "backend down fails closed with a plain error",
+      "passed": true,
+      "evidence": "isError=True; reserve_part_for_job blocked by the reservation critic [CRT-ERR]: the job's existing reservations could not be verified (ServiceForge at 127.0.0.1:9 did not respond; is mvn spring-boot:run up?). No reservat"
+    }
+  ]
+}

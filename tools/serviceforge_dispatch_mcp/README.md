@@ -30,6 +30,10 @@ Exact tool contracts: `tools/parts-stock-tool.md`.
 PYTHONPATH=tools/serviceforge_dispatch_mcp ./.venv/Scripts/python.exe -m serviceforge_dispatch_mcp
 ```
 
+## Live smoke (risk gate G10)
+
+With the backend running, `./.venv/Scripts/python.exe tools/serviceforge_dispatch_mcp/live_smoke.py --report docs/reviews/g10-live-smoke-result.json` drives this server over stdio against the real backend: tool surface, benign reserve, real stock-conflict text, injection block, duplicate and cap blocks, lockout and backend down. It changes the backend's in-memory data; restart the backend to reset it. It is not part of `unittest discover`.
+
 ## `mcp.json` snippet (Claude Desktop / Copilot / any stdio host)
 
 Use absolute paths in hosts that do not start in the repo root (adjust to your checkout; on macOS/Linux use
