@@ -3,6 +3,7 @@ package com.serviceforge.controller;
 import com.serviceforge.dto.ApiError;
 import com.serviceforge.dto.CreateReservationRequest;
 import com.serviceforge.dto.PartView;
+import com.serviceforge.dto.RequestText;
 import com.serviceforge.dto.ReservationView;
 import com.serviceforge.service.InvalidRequestException;
 import com.serviceforge.service.PartsReservationService;
@@ -69,7 +70,7 @@ public class PartsReservationController {
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiError> handleBadPathId(MethodArgumentTypeMismatchException e) {
-        return ResponseEntity.status(404).body(new ApiError("No such identifier: " + e.getValue()));
+        return ResponseEntity.status(404).body(new ApiError("No such identifier: " + RequestText.capForEcho(String.valueOf(e.getValue()))));
     }
 
     @ExceptionHandler(InvalidRequestException.class)

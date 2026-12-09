@@ -11,9 +11,10 @@ import os
 import re
 import sys
 import threading
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Annotated, Any, Callable, Mapping, Optional
+from typing import Annotated, Any, AsyncIterator, Callable, Mapping, Optional
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ResourceError
@@ -294,6 +295,35 @@ def build_brief(client: ServiceForgeClient, now: datetime) -> str:
     return text
 
 
+class JobLocks:
+    """Per-job asyncio locks, reference counted so the table cannot grow without bound.
+
+    An entry exists exactly while some task holds or awaits its lock: the count is raised synchronously (no await
+    before it) and lowered in a finally, and the entry is deleted only at zero. Never evict on `lock.locked()`:
+    it is False between a release and the first waiter resuming, which would let two tasks hold different locks.
+    """
+
+    def __init__(self) -> None:
+        self._entries: dict[int, list[Any]] = {}  # job id -> [lock, number of holders and waiters]
+
+    def __len__(self) -> int:
+        return len(self._entries)
+
+    @asynccontextmanager
+    async def hold(self, job_id: int) -> AsyncIterator[None]:
+        entry = self._entries.get(job_id)
+        if entry is None:
+            entry = self._entries[job_id] = [asyncio.Lock(), 0]
+        entry[1] += 1
+        try:
+            async with entry[0]:
+                yield
+        finally:
+            entry[1] -= 1
+            if entry[1] == 0:
+                del self._entries[job_id]
+
+
 def create_server(
     settings: Optional[Settings] = None,
     client: Optional[ServiceForgeClient] = None,
@@ -304,8 +334,9 @@ def create_server(
     budget = SessionBudget(settings.max_session_units)
     critic = ReservationCritic(settings.max_units_per_job)
     critic_state = CriticState(settings.max_critic_blocks)
-    job_locks: dict[int, asyncio.Lock] = {}
+    job_locks = JobLocks()
     server = MCPServer(name="serviceforge-dispatch", instructions=INSTRUCTIONS)
+    server.job_lock_entries = job_locks.__len__  # type: ignore[attr-defined]  # test seam: live lock-table size
 
     def budget_exhausted(quantity: int, remaining: int) -> CallToolResult:
         return error_result(
@@ -386,7 +417,7 @@ def create_server(
     async def _guarded_reserve(job_id: int, part_id: int, quantity: int, notes_screened: bool) -> CallToolResult | ReservationResult:
         """Critic read, budget and POST as ONE unit under the per-job lock (shielded from cancellation by the caller)."""
         tool = "reserve_part_for_job"
-        async with job_locks.setdefault(job_id, asyncio.Lock()):
+        async with job_locks.hold(job_id):
             try:
                 existing = await asyncio.wait_for(
                     asyncio.to_thread(client.get, f"/api/jobs/{job_id}/reservations"), settings.critic_deadline_seconds

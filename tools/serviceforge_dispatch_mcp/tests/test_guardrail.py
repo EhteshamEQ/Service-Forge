@@ -160,6 +160,43 @@ class ConcurrencyTests(GuardrailTestCase):
         self.assertEqual(1, self.backend.count("POST"))
 
 
+class JobLockTableTests(GuardrailTestCase):
+    """QL-06: the per-job lock table is bounded; an entry lives only while a task holds or awaits its lock."""
+
+    async def test_no_lock_entries_remain_after_many_distinct_and_nonexistent_jobs(self) -> None:
+        self.make_server(max_session_units=1000)
+        for job_id in range(1, 21):
+            self.install_job(job_id)
+        for job_id in range(100, 140):   # no route installed: the stub backend answers 404
+            self.backend.route("GET", f"/api/jobs/{job_id}/reservations", status=404, body={"message": "No job"})
+        results = await asyncio.gather(*(self.reserve(job_id=j, quantity=1) for j in list(range(1, 21)) + list(range(100, 140))))
+        self.assertEqual(20, sum(1 for is_error, _, _ in results if not is_error))
+        self.assertEqual(40, sum(1 for is_error, text, _ in results if is_error and "HTTP 404" in text))
+        self.assertEqual(0, self.server.job_lock_entries())
+
+    async def test_one_entry_is_shared_by_waiters_and_removed_after_the_last_one(self) -> None:
+        self.install_job(2, post_delay=0.1)
+        tasks = [asyncio.ensure_future(self.reserve(quantity=1)) for _ in range(3)]
+        await asyncio.sleep(0.05)
+        self.assertEqual(1, self.server.job_lock_entries())   # one job, three callers: one shared lock
+        await asyncio.gather(*tasks)
+        self.assertEqual(0, self.server.job_lock_entries())
+        self.assertEqual(1, self.backend.count("POST"))
+
+    async def test_a_cancelled_call_does_not_leak_an_entry(self) -> None:
+        self.install_job(2, post_delay=0.2)
+        first = asyncio.ensure_future(self.reserve(quantity=1))
+        for _ in range(200):
+            if self.backend.count("POST"):
+                break
+            await asyncio.sleep(0.01)
+        first.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await first
+        await asyncio.sleep(0.4)   # the shielded unit finishes on its own
+        self.assertEqual(0, self.server.job_lock_entries())
+
+
 class FailClosedTests(GuardrailTestCase):
     def reset(self) -> None:
         self.backend.requests.clear()

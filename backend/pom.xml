@@ -15,7 +15,7 @@
     <artifactId>serviceforge-backend</artifactId>
     <version>0.1.0</version>
     <name>ServiceForge Backend</name>
-    <description>ServiceForge boilerplate backend — Feature 1 (Technician Availability Calendar)</description>
+    <description>ServiceForge boilerplate backend — Feature 1 (Technician Availability Calendar) and Feature 2 (Parts Reservation)</description>
 
     <properties>
         <java.version>17</java.version>

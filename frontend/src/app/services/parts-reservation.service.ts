@@ -3,16 +3,16 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, forkJoin, of } from 'rxjs';
 import { map, switchMap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
-import { Technician } from '../models/technician.model';
 import { Job } from '../models/job.model';
 import { Part, Reservation, CreateReservationRequest } from '../models/part.model';
+import { TechnicianService } from './technician.service';
 
 @Injectable({ providedIn: 'root' })
 export class PartsReservationService {
 
   private readonly baseUrl = environment.apiBaseUrl;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private technicianService: TechnicianService) {}
 
   getParts(): Observable<Part[]> {
     return this.http.get<Part[]>(`${this.baseUrl}/parts`);
@@ -20,11 +20,10 @@ export class PartsReservationService {
 
   /** All jobs across all technicians (Feature 1 endpoints), so a dispatcher can pick one by name. */
   getAllJobs(): Observable<Job[]> {
-    return this.http.get<Technician[]>(`${this.baseUrl}/technicians`).pipe(
+    return this.technicianService.getTechnicians().pipe(
       switchMap(technicians => technicians.length === 0
         ? of([] as Job[][])
-        : forkJoin(technicians.map(t =>
-            this.http.get<Job[]>(`${this.baseUrl}/technicians/${t.id}/jobs`)))),
+        : forkJoin(technicians.map(t => this.technicianService.getJobsForTechnician(t.id)))),
       map(jobLists => jobLists.reduce((all, list) => all.concat(list), [] as Job[]))
     );
   }

@@ -2,6 +2,7 @@ package com.serviceforge.service;
 
 import com.serviceforge.data.MockDataStore;
 import com.serviceforge.dto.PartView;
+import com.serviceforge.dto.RequestText;
 import com.serviceforge.dto.ReservationView;
 import com.serviceforge.model.JobStatus;
 import com.serviceforge.model.Part;
@@ -44,7 +45,7 @@ public class PartsReservationService {
     public ReservationView reserve(Long jobId, Long partId, int quantity) {
         return store.withPartsLock(() -> {
             if (quantity < 1) {
-                throw new InvalidRequestException("quantity must be a whole number of at least 1");
+                throw new InvalidRequestException(RequestText.QUANTITY_AT_LEAST_ONE);
             }
             JobStatus jobStatus = store.findJobStatus(jobId)
                     .orElseThrow(() -> new ResourceNotFoundException("No job with id " + jobId));

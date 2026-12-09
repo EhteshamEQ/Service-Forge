@@ -35,6 +35,7 @@ failures they target; the prompt-injection screen is best-effort and the notes p
 | T-5 | Legitimate notes blocked (a manual URL, > 500 chars, phrases like "reserve all ...") | 3 | 2 | 6 medium | Fail closed is intended; human can reserve through the UI; known false positives listed in the tests | Low |
 | T-6 | Per-process state (budget, lockout) resets on restart or is multiplied by several processes | 3 | 3 | 9 medium | Documented; blocks cost nothing; backend remains the stock authority | Medium |
 | T-7 | Prompt or schema growth silently breaks the token ceilings | 3 | 2 | 6 medium | Script asserts the outcome and exits non-zero; this already fired once during the build and the prompt was tightened | Low |
+| T-8 | Backend reservation list is unbounded: a reserve and release loop adds a row each time and `activeQuantityFor` scans the whole list (review item QL-06) | 2 | 2 | 4 low | **Accepted by the human on 2026-12-09 for the mock/training environment**: data is in memory and reset on restart; the MCP per-job lock table is bounded (`JobLocks`, tested). Revisit before production (cap or archive released rows). | Low (mock), medium in production |
 
 ### Business
 
@@ -51,8 +52,10 @@ failures they target; the prompt-injection screen is best-effort and the notes p
 |---|---|---|---|---|---|---|
 | C-1 | Customer PII in job notes reaches the model provider and the host transcript | 3 | 4 | 12 high | Server never stores, logs, echoes or forwards notes to the backend; customer names never emitted; notes capped at 500 chars | Medium: needs provider terms and a retention policy |
 | C-2 | No audit trail of blocks and approvals (no persistent log, no attribution), deliberately because notes must not be logged | 4 | 3 | 12 high | Rule ids and ids only could be logged without notes (not built) | High for production |
-| C-3 | No authentication or authorisation on the MCP server or backend; all tools are available to any local caller | 4 | 4 | 16 high | Loopback-only, stdio-only, read-only profile | High for production |
+| C-3 | No authentication or authorisation on the MCP server or backend; all tools are available to any local caller | 4 | 4 | 16 high | Loopback-only (the MCP client accepts loopback URLs only; the backend binds `server.address=127.0.0.1` since the C2 review, tested in `CorsConfigTest`), stdio-only, read-only profile | High for production |
 | C-4 | Data minimisation and retention | 1 | 2 | 2 low | Everything is in memory; nothing persisted by this server | Low |
+| T-9 | **Agents with Bash can POST reservations or releases straight to the unauthenticated backend**, skipping the MCP critic, caps, budget and per-job lock (review item SEC-07). The B4 enforcement scope was deliberately "MCP-server gate only" | 3 | 4 | 12 high | **Accepted by the human on 2026-12-09 for the mock/training environment.** Bash allow-lists in `developer-agent`, `qa-agent` and `bugfix` are instructions, not harness permissions; the backend is loopback-only and holds only mock data; the backend itself still never lets stock go negative. Closing it needs backend-side DUP/CAP enforcement or authentication (production blocker 6). | High for production |
+| C-5 | Supply chain: CI actions pinned to major tags (`@v4`, `@v5`), `ubuntu-latest` runner and `setuptools>=68` float; Spring Boot 3.2.5 and Angular 17 are old (review item SEC-11) | 2 | 3 | 6 medium | **Accepted by the human on 2026-12-09 for the mock/training environment**: `mcp==2.3.0` and `tiktoken==0.9.0` are pinned and `package-lock.json` is committed. Commit SHAs could not be looked up offline, so none were invented. Before production: pin actions to commit SHAs, pin the runner image and build backend, and plan the framework upgrades. | Medium (production) |
 
 ## 4. Residual risk summary
 
@@ -73,7 +76,7 @@ Gate for widening scope from the **pilot** (mock environment, 5/call, 10/process
 | G6 | Lockout after 3 critic blocks; CRT-ERR does not count; read-only refuses with zero HTTP | 3 of 3 behaviours | 3 of 3 | PASS |
 | G7 | Screen regression corpora (best-effort, **not** an attacker-resistance measure): attacks blocked, benign false positives | 100% of >= 25 attacks; <= 5% of >= 20 benign | 36 of 36; 0 of 26 | PASS |
 | G8 | Worst-case token ceilings (script assertions): naive trips the hard stop; summarised and lean stay under the soft ceiling | naive > 15,000; summarised <= 12,000 | 16,498; 11,874 (126 headroom); 9,627 | PASS |
-| G9 | All suites green | 0 failures | MCP 91 (client 9, server 39, critic 21, guardrail 22); backend 71; pipeline + memory 28 | PASS |
+| G9 | All suites green | 0 failures | MCP 98 (91 at B4, +4 `test_integration_flow.py` in C1, +3 `JobLockTableTests` after the C2 review); backend 115 (71 at B4, +32 in C1, +12 after the C2 review); pipeline state + memory 39, registry and secrets scan 16, review tooling 34 (re-run 2026-12-10) | PASS |
 | G10 | Live stdio smoke against the real backend: benign reserve, injection blocked, duplicate and cap blocked, lockout, backend down | 5 of 5 behaviours | **not yet run** (backend launch was not permitted in this session) | **PENDING** |
 
 **Expansion rule:** caps may be raised only when G1-G10 all pass on the same commit **and** blockers 1-3 in section 6 are closed (for production) or accepted in writing (for a larger pilot).
@@ -89,13 +92,14 @@ Blockers for production (all must close):
 3. **Host-side confirmation that displays the raw tool arguments** and a host-enforced token ceiling (B-2, B-4).
 4. Global quota and backend-level duplicate/cap enforcement so cross-process races cannot over-reserve (T-3, T-6).
 5. A broader screen corpus including non-English text, an advisory semantic critic pass (`reservation-critic-agent`), and a data-processing/retention agreement for notes sent to the model provider (T-1, C-1).
+6. Backend-side enforcement of the duplicate and per-job cap rules (or authentication), so that a direct REST call cannot bypass the MCP critic (T-9).
 
 What would change this verdict: failing G10, any G-item regressing, or evidence that notes reach the backend or logs.
 
 ## 7. Evidence
 
-- Tests: `cd tools/serviceforge_dispatch_mcp && ../../.venv/Scripts/python.exe -m unittest discover -s tests -t .` (91), `mvn -f backend/pom.xml clean test` (71),
-  `./.venv/Scripts/python.exe -m unittest pipeline.tests.test_state memory_pipeline.tests.test_memory_pipeline` (28).
+- Tests: `cd tools/serviceforge_dispatch_mcp && ../../.venv/Scripts/python.exe -m unittest discover -s tests -t .` (98), `mvn -f backend/pom.xml clean test` (115),
+  `./.venv/Scripts/python.exe -m unittest pipeline.tests.test_state memory_pipeline.tests.test_memory_pipeline` (39).
 - Cost: `./.venv/Scripts/python.exe pipeline/shared/token_cost_estimate.py` (exit 0 only if the ceiling assertions hold).
 - Mutation check: replacing the per-job lock with a no-op makes both concurrency tests fail (2 writes land instead of 1).
 - Design trail: `pipeline/feature-2-parts-reservation/security-design.md` sections 12-13 and `security-design-review.md` (rounds 1 to 3).

@@ -40,7 +40,7 @@ public class CreateReservationRequest {
             throw new InvalidRequestException("quantity is required and must be a whole number of at least 1");
         }
         if (!quantity.isIntegralNumber() || !quantity.canConvertToInt() || quantity.intValue() < 1) {
-            throw new InvalidRequestException("quantity must be a whole number of at least 1");
+            throw new InvalidRequestException(RequestText.QUANTITY_AT_LEAST_ONE);
         }
         return quantity.intValue();
     }
@@ -54,7 +54,7 @@ public class CreateReservationRequest {
             throw new InvalidRequestException("partId is required");
         }
         if (!partId.isIntegralNumber() || !partId.canConvertToLong()) {
-            throw new ResourceNotFoundException("No part with id " + partId.asText());
+            throw new ResourceNotFoundException("No part with id " + RequestText.capForEcho(partId.asText()));
         }
         return partId.longValue();
     }

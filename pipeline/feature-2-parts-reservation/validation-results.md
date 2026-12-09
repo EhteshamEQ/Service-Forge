@@ -5,48 +5,81 @@ Criteria source: `pipeline/features/feature-2-parts-reservation.md` (our require
 
 ## 1. Result
 
-| Suite | Before C1 | After C1 | Failures |
-|---|---|---|---|
-| Backend (`mvn -f backend/pom.xml clean test`) | 71 | **103** (+11 `PartsReservationServiceUnitTest`, +13 `Feature2IsolationTest`, +8 `ContractShapeTest`) | 0 |
-| MCP server (`unittest discover`) | 91 | **95** (+4 `test_integration_flow.py`) | 0 |
-| Pipeline state and memory | 28 | 28 | 0 |
-| Token ceilings (`token_cost_estimate.py`, asserts) | pass | pass | 0 |
+Current numbers are in the last column (re-run on 2026-12-10 after the C2 review fixes and the review tooling); the earlier columns are kept as history. The counts of tests in the sources are checked by `pipeline/shared/doc_consistency.py --strict-counts`.
 
-No production code changed (`git diff -- backend/src/main` is empty). The qa-agent was run twice: the first run was stopped after two of four test files, and a second run wrote the other two; both are in the transcript.
+| Suite | Before C1 | After C1 | Current | Failures |
+|---|---|---|---|---|
+| Backend (`mvn -f backend/pom.xml clean test`) | 71 | 103 (+11 `PartsReservationServiceUnitTest`, +13 `Feature2IsolationTest`, +8 `ContractShapeTest`) | **115** (+5 `CorsConfigTest`, +6 `ErrorEchoCapTest`, +1 `QuantityRuleSingleSourceTest`) | 0 |
+| MCP server (`unittest discover`) | 91 | 95 (+4 `test_integration_flow.py`) | **98** (+3 `JobLockTableTests`) | 0 |
+| Pipeline state and memory (`test_state`, `test_memory_pipeline`) | 28 | 28 | **39** (+3 round-cap tests in `test_state` this session; the other +8 since C1 came from earlier pipeline edits) | 0 |
+| Registry consistency and secrets scan (`test_registry_consistency`, `test_secrets_scan`) | n/a | n/a | **16** (new in C2) | 0 |
+| Review tooling (`test_review_delta`, `test_save_review_report`, `test_doc_consistency`) | n/a | n/a | **34** (new after the C2 review) | 0 |
+| Token ceilings (`token_cost_estimate.py`, asserts) | pass | pass | pass | 0 |
+
+No production code changed during C1. After C1 the independent review (`docs/reviews/feature-2-parts-reservation-review-run1.md`) found real defects; `bugfix` runs fixed them with regression tests. No acceptance-criterion test was altered or weakened: the only edited test file under `tools/` is `tools/serviceforge_dispatch_mcp/tests/test_guardrail.py` (additions only). The qa-agent was run twice in C1: the first run was stopped after two of four test files, and a second run wrote the other two; both are in the transcript.
 
 ## 2. Verbatim output
 
-### Backend
+Run by the Coordinator on 2026-12-10, not copied from an agent summary. Only the per-test `Time elapsed` figures were removed from the Maven lines to keep them short; nothing else was edited. The backend run happened after the AC-3 message plant was reverted (file hash identical to the pre-plant value).
+
+### Backend (`mvn -B -f backend/pom.xml clean test`)
 ```
-### mvn -f backend/pom.xml clean test
-[INFO] Tests run: 20, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.015 s -- in com.serviceforge.controller.PartsReservationApiTest
-[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.816 s -- in com.serviceforge.controller.PartsReservationConcurrencyTest
-[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.366 s -- in com.serviceforge.controller.PartsReservationSmokeTest
-[INFO] Tests run: 22, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.322 s -- in com.serviceforge.controller.TechnicianAndJobControllerTest
-[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in com.serviceforge.data.MockDataStoreFindJobStatusTest
-[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.041 s -- in com.serviceforge.dto.ContractShapeTest
-[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.039 s -- in com.serviceforge.service.Feature2IsolationTest
-[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.057 s -- in com.serviceforge.service.PartsReservationServiceUnitTest
-[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in com.serviceforge.service.PartsReservationViewsTest
-[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.031 s -- in com.serviceforge.service.TechnicianAvailabilityServiceTest
-[INFO] Tests run: 103, Failures: 0, Errors: 0, Skipped: 0
-[INFO] BUILD SUCCESS
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, -- in com.serviceforge.controller.CorsConfigTest
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, -- in com.serviceforge.controller.ErrorEchoCapTest
+Tests run: 20, Failures: 0, Errors: 0, Skipped: 0, -- in com.serviceforge.controller.PartsReservationApiTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, -- in com.serviceforge.controller.PartsReservationConcurrencyTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, -- in com.serviceforge.controller.PartsReservationSmokeTest
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, -- in com.serviceforge.controller.QuantityRuleSingleSourceTest
+Tests run: 22, Failures: 0, Errors: 0, Skipped: 0, -- in com.serviceforge.controller.TechnicianAndJobControllerTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, -- in com.serviceforge.data.MockDataStoreFindJobStatusTest
+Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, -- in com.serviceforge.dto.ContractShapeTest
+Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, -- in com.serviceforge.service.Feature2IsolationTest
+Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, -- in com.serviceforge.service.PartsReservationServiceUnitTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, -- in com.serviceforge.service.PartsReservationViewsTest
+Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, -- in com.serviceforge.service.TechnicianAvailabilityServiceTest
+Tests run: 115, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
 ```
 
 ### MCP server suite
 ```
-...............................................................................................
 ----------------------------------------------------------------------
-Ran 95 tests in 15.413s
+Ran 98 tests in 17.246s
+
 OK
 ```
 
-### Pipeline and memory suites
+### Pipeline state and memory suites
 ```
-............................
 ----------------------------------------------------------------------
-Ran 28 tests in 0.373s
+Ran 39 tests in 0.664s
+
 OK
+```
+
+### Registry consistency and secrets-scan suites
+```
+----------------------------------------------------------------------
+Ran 16 tests in 0.622s
+
+OK
+```
+
+### Review tooling suites
+```
+----------------------------------------------------------------------
+Ran 34 tests in 0.256s
+
+OK
+```
+
+### Frontend build (`npm --prefix frontend run build`)
+```
+✔ Browser application bundle generation complete.
+✔ Browser application bundle generation complete.
+✔ Index html generation complete.
+main.js             | main          |   2.36 MB | 
+                    | Initial total |   2.48 MB
 ```
 
 ### Token-ceiling script

@@ -37,7 +37,7 @@ backend and echoes `bufferMinutes`; it holds no copy of the number.
 
 ## 4. Backend contract (real strings, verified against the code)
 
-Every call the server makes, with the exact backend outcome. Tool errors reuse the **backend message verbatim**
+Every call the server makes, with the exact backend outcome. Tool errors reuse the **backend message** (verbatim in B3; since B4 it is sanitised and capped at 300 characters)
 plus one fixed hint per status (no extra backend call, so a hint can never fail on its own).
 
 | Call | Status | Backend body | Source |

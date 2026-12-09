@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Candidate-built / in progress |
+| **Status** | Built and verified (Session C1); independent review in progress (Session C2, `docs/reviews/`) |
 | **One-line intent** | Let dispatchers reserve available parts inventory for booked jobs and release reservations when plans change. |
 | **Depends on** | Feature 1 decision: **standard travel buffer per job is 45 minutes** (`pipeline/decisions/feature-1-decisions.md`). Reservations attach to Feature 1's booked jobs; this feature does not alter their scheduling or travel-buffer rules. |
 | **In scope** | Maintain seeded, in-memory part quantities; calculate available stock after active reservations; reserve a positive whole-number quantity of one known part for an existing booked job; list a job's reservations; and release a reservation. |
@@ -29,6 +29,12 @@ Frontend, new:
 
 Frontend, changed:
 - `frontend/src/app/app.module.ts`, `frontend/src/app/app.component.html`
+
+Added after the original approval (Sessions B3, B4, C1, C2; element-by-element trace in `pipeline/feature-2-parts-reservation/traceability.md`):
+- `backend/src/main/java/com/serviceforge/dto/RequestText.java`, `ServiceForgeApplication.java` (CORS from a property), `backend/src/main/resources/application.properties` (CORS origin, `server.address`)
+- `TechnicianController`, `TechnicianAvailabilityService`, `TechnicianAvailabilityView` (the additive availability endpoint, B3)
+- `tools/serviceforge_dispatch_mcp/` (the MCP server, reservation critic and tests, B3 and B4) and `tools/parts-stock-tool.md`
+- Review-fix and C1 tests under `backend/src/test/java/com/serviceforge/` (`CorsConfigTest`, `ErrorEchoCapTest`, `QuantityRuleSingleSourceTest`, `PartsReservationServiceUnitTest`, `Feature2IsolationTest`, `ContractShapeTest`)
 
 QA agent: `pipeline/feature-2-parts-reservation/test-plan.md` (plan), `pipeline/feature-2-parts-reservation/validation-results.md` (results) and the tests listed there.
 

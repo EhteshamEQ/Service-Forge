@@ -6,8 +6,10 @@ mirror real backend responses (`PartsReservationController`; seeded part 4 = "Re
 hand 1; job 2 is a booked, SCHEDULED job).
 
 Conventions: ids are positive integers. Failures are MCP tool errors (`isError: true`) with one sentence:
-`<tool> failed (HTTP <status>): <backend message>. <fixed hint>`. The backend message is passed through verbatim.
-Fixed hints (chosen by the request, never by parsing backend text): 400 "Fix the input and retry."; 404 for a
+`<tool> failed (HTTP <status>): <backend message>. <fixed hint>`. The backend message is passed on after sanitising (control and zero-width characters removed) and a 300-character cap (B4).
+Fixed hints (chosen by the request, never by parsing backend text; the one exception is the `reserve_part_for_job` 404,
+which carries both a job and a part id, so its hint is chosen by the backend message prefix `No part with id` /
+`No job with id` and falls back to the dispatch-brief hint, see `tool-design.md`): 400 "Fix the input and retry."; 404 for a
 part "Check the part id against serviceforge://catalog/parts.", for a job or technician "Check the id against the
 dispatch brief."; 409 "Do not retry unchanged; check get_part_stock for stock or the dispatch brief for the job's
 status." The server never returns stack traces, never retries a `POST`, never logs request bodies. Backend `id` is
@@ -71,7 +73,7 @@ Output (backend `POST /api/jobs/{jobId}/reservations` with `{"partId":4,"quantit
 Server-side safety limits (security controls, checked before any HTTP call, so over-limit requests make no backend call):
 `quantity` <= `SERVICEFORGE_MAX_RESERVE_QUANTITY` (default 5) per call; at most `SERVICEFORGE_MAX_SESSION_UNITS`
 (default 10) units spent per server process. The budget is taken atomically under a lock **before** the POST, refunded
-only on a definitive 400/404/409, and stays spent after a 201 or any unknown outcome. It is per process and resets on restart.
+only on a definitive 400/404/409 or a refused connection (nothing was sent), and stays spent after a 201 or any unknown outcome. It is per process and resets on restart.
 
 The three tested error cases (stub-backend tests; the 409 "not booked" case cannot be produced live because no
 cancel endpoint exists):
